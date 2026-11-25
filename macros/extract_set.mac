@@ -9,40 +9,52 @@
 !   !   NSEL,R,EXT
 !   extract_set
 !
-! Optional parameters (set BEFORE calling; defaults shown):
-!   ES_ITEM, ES_COMP = result        (default S , EQV)  e.g. TEMP / U,Z / S,X
-!   ES_FILE          = output base   (default 'set_result')
-!   ES_TYPE          = 0 nodal (PRNSOL) / 1 element (PRETAB)   (default 0)
+! Optional parameters (set BEFORE calling; defaults shown).
+!   IMPORTANT: string values MUST be single-quoted (APDL rule):
+!     ES_ITEM  = result item   (default 'S')    e.g. 'S' / 'U' / 'TEMP'
+!     ES_COMP  = component     (default 'COMP') e.g. 'COMP'(all) / 'SUM' / 'X'
+!                leave '' for TEMP
+!     ES_FILE  = output base   (default 'set_result') -> set_result.txt / .csv
+!     ES_TYPE  = 0 nodal (PRNSOL) / 1 element (PRETAB)   (default 0)
 !
-! Output:  <ES_FILE>.txt   (formatted result table, first column = node/elem)
-!          <ES_FILE>.csv   (comma-separated copy of the same table)
+! Output:  <ES_FILE>.csv   (formatted result table, first column = node/elem)
 !
 ! Notes:
 !   - PRNSOL prints the nodal solution of the selected nodes; PRETAB prints
 !     the element table of the selected elements (for element results).
 !   - Run after the results file is loaded and the desired SET is current.
+!   - 'COMP' lists ALL components (e.g. all 6 stress comps) and is the robust
+!     default; some result files only accept 'COMP' for a single-component
+!     listing (a single PRNSOL,S,X may warn 'third argument not recognized').
 ! ============================================================================
 
 /POST1
 
-! ---------- defaults ----------
+! ---------- defaults (string defaults MUST be quoted) ----------
 *IF,ES_SET,NE,1,THEN
-  ES_ITEM=S
-  ES_COMP=EQV
+  ES_ITEM='S'
+  ES_COMP='COMP'
   ES_SET=1
 *ENDIF
-*IF,ES_FILE,EQ,0,THEN
-  ES_FILE=set_result
+*IF,ES_FSET,NE,1,THEN
+  ES_FILE='set_result'
+  ES_FSET=1
 *ENDIF
 
 ! ---------- write the result table to a file ----------
-/OUTPUT,ES_FILE,csv
 *IF,ES_TYPE,EQ,1,THEN
+  /OUTPUT,ES_FILE,csv
   PRETAB,ES_ITEM,ES_COMP
+  /OUTPUT,TERM
 *ELSE
-  PRNSOL,ES_ITEM,ES_COMP
+  /OUTPUT,ES_FILE,csv
+  *IF,ES_COMP,EQ,'',THEN
+    PRNSOL,ES_ITEM
+  *ELSE
+    PRNSOL,ES_ITEM,ES_COMP
+  *ENDIF
+  /OUTPUT,TERM
 *ENDIF
-/OUTPUT,TERM
 
-*MSG,INFO,ES_FILE
-Result table written -> %I%
+*MSG,INFO
+Result table written

@@ -513,9 +513,8 @@ function buildUI(){
   v.appendChild(vrow);
   v.appendChild(selectRow('竖直轴 /VUP','iUp',[['Z','Z ↑ 高度'],['Y','Y ↑'],['X','X ↑']]));
   v.appendChild(numInput('边距放大 /DIST','iDist',D.dist,0.05,'1.10-1.30'));
-  v.appendChild(numInput('聚焦高度 ZPLOT (空=自动)','iFocusZ',0,0.1,'自动=质心'));
-  document.getElementById('iFocusZ').value='';
-  const secRow=chipRow('截面','[{label:"表面轮廓",v:0,on:true},{label:"中面切片 (y=YC)",v:1,on:false}]','secChips');
+  v.appendChild(numInput('聚焦高度 ZPLOT (空=自动)','iFocusZ','',0.1,'自动=质心'));
+  const secRow=chipRow('截面',[{label:"表面轮廓",v:0,on:true},{label:"中面切片 (y=YC)",v:1,on:false}],'secChips');
   secRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.section=c.dataset.v==='1';
     secRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
   v.appendChild(secRow);
@@ -524,20 +523,20 @@ function buildUI(){
   /* 3. 图例/画布 */
   const s3=sec('b-leg','03','图例 / 画布');
   const l=s3.querySelector('.body');
-  const legRow=chipRow('图例','[{label:"显示 右置",v:"R",on:true},{label:"底部",v:"B",on:false},{label:"关闭",v:"OFF",on:false}]','legChips');
+  const legRow=chipRow('图例',[{label:"显示 右置",v:"R",on:true},{label:"底部",v:"B",on:false},{label:"关闭",v:"OFF",on:false}],'legChips');
   legRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.legend=c.dataset.v!=='OFF';D.legendPos=c.dataset.v;
     legRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
   l.appendChild(legRow);
-  const mmRow=chipRow('极值标注 MN/MX','[{label:"显示",v:1,on:true},{label:"隐藏",v:0,on:false}]','mmChips');
+  const mmRow=chipRow('极值标注 MN/MX',[{label:"显示",v:1,on:true},{label:"隐藏",v:0,on:false}],'mmChips');
   mmRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.minmax=c.dataset.v==='1';
     mmRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
   l.appendChild(mmRow);
-  const bgRow=chipRow('背景','[{label:"白底",v:"w",on:true},{label:"黑底",v:"b",on:false}]','bgChips');
+  const bgRow=chipRow('背景',[{label:"白底",v:"w",on:true},{label:"黑底",v:"b",on:false}],'bgChips');
   bgRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.darkBg=c.dataset.v==='b';
     bgRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
     document.getElementById('plotArea').className='plot-area'+(D.darkBg?' dark-bg':'');sync();});
   l.appendChild(bgRow);
-  const triRow=chipRow('坐标三轴 /TRIAD','[{label:"隐藏",v:0,on:true},{label:"显示",v:1,on:false}]','triChips');
+  const triRow=chipRow('坐标三轴 /TRIAD',[{label:"隐藏",v:0,on:true},{label:"显示",v:1,on:false}],'triChips');
   triRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.triad=c.dataset.v==='1';
     triRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
   l.appendChild(triRow);
@@ -556,7 +555,7 @@ function buildUI(){
   jrow.appendChild(jwrap);o.appendChild(jrow);
   o.appendChild(numInput('分辨率 /GFILE','iGfile',D.gfile,200));
   o.appendChild(numInput('曲面细分 /EFACET','iEfacet',D.efacet,1));
-  const ht=chipRow('消隐线','[{label:"默认(z-buffer)",v:0,on:true},{label:"精确 /TYPE,4",v:4,on:false}]','htChips');
+  const ht=chipRow('消隐线',[{label:"默认(z-buffer)",v:0,on:true},{label:"精确 /TYPE,4",v:4,on:false}],'htChips');
   ht.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.hiddentype=+c.dataset.v;
     ht.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
   o.appendChild(ht);

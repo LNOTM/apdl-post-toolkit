@@ -8,23 +8,23 @@ FILE,myjob,rst
 SET,LAST
 
 ! ---------- 沿一条竖直线提取 von Mises 应力 -> path_result.csv ----------
-EP_ITEM=S
-EP_COMP=EQV
-EP_FILE=path_result
+EP_ITEM='S'
+EP_COMP='EQV'
+EP_FILE='path_result'
 extract_path, 2.0,2.0,-1.0, 2.0,2.0,3.0, 160
 
 ! ---------- 提取温度（若为热学文件） ----------
-! EP_ITEM=TEMP
-! EP_COMP=
-! EP_FILE=path_temp
+! EP_ITEM='TEMP'
+! EP_COMP=''
+! EP_FILE='path_temp'
 ! extract_path, 2.0,2.0,-1.0, 2.0,2.0,3.0, 160
 
 ! ---------- 顶部表面节点的结果表 -> set_result.txt / .csv ----------
 NSEL,S,LOC,Z,2.9,3.0          ! 顶部表面节点
 NSEL,R,EXT
-ES_ITEM=S
-ES_COMP=EQV
-ES_FILE=set_result
+ES_ITEM='S'
+ES_COMP='COMP'
+ES_FILE='set_result'
 extract_set
 
 ALLSEL,ALL

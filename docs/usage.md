@@ -36,13 +36,13 @@ PLNSOL,S,EQV        ! 或 TEMP / U,SUM / S,X / S,Z / U,Z ...
 extract_path, x1,y1,z1, x2,y2,z2, npts
 ```
 
-可选参数（调用前设置）：
+可选参数（调用前设置，**字符串必须加单引号**）：
 
 | 参数 | 默认 | 含义 |
 |---|---|---|
-| `EP_ITEM` | `S` | 结果项（`S`/`U`/`TEMP`…） |
-| `EP_COMP` | `EQV` | 分量（`EQV`/`X`/`Y`/`Z`/`SUM`；`TEMP` 留空） |
-| `EP_FILE` | `path_result` | 输出 CSV 基名（→ `path_result.csv`） |
+| `EP_ITEM` | `'S'` | 结果项（`'S'`/`'U'`/`'TEMP'`…） |
+| `EP_COMP` | `'EQV'` | 分量（`'EQV'`/`'X'`/`'Y'`/`'Z'`/`'SUM'`；`'TEMP'` 留空 `''`） |
+| `EP_FILE` | `'path_result'` | 输出 CSV 基名（→ `path_result.csv`） |
 | `EP_NDIV` | `100` | 路径子分段数（`ARG7` 非零时用 `ARG7`） |
 
 输出 CSV 列：`x,y,z,value`。
@@ -59,10 +59,12 @@ extract_set
 
 | 参数 | 默认 | 含义 |
 |---|---|---|
-| `ES_ITEM` | `S` | 结果项 |
-| `ES_COMP` | `EQV` | 分量 |
-| `ES_FILE` | `set_result` | 输出基名（→ `set_result.txt`，另存 `.csv`） |
+| `ES_ITEM` | `'S'` | 结果项 |
+| `ES_COMP` | `'COMP'` | 分量（`'COMP'` 全部分量 / `'SUM'` / `'X'`；`'TEMP'` 留空 `''`） |
+| `ES_FILE` | `'set_result'` | 输出基名（→ `set_result.txt`，另存 `.csv`） |
 | `ES_TYPE` | `0` | 0=节点（`PRNSOL`）  1=单元（`PRETAB`） |
+
+> `'COMP'` 列出全部分量（如 6 个应力分量），是稳健默认；部分结果文件只接受 `'COMP'` 的单分量列出（单个 `PRNSOL,S,X` 可能报 "third argument not recognized"）。
 
 ---
 
