@@ -1,0 +1,62 @@
+! ============================================================================
+! extract_path.mac -- extract a scalar result along a straight path -> CSV
+!                     (数据提取 + 数据表格保存)
+!
+! Usage (after the results file is loaded and the desired SET is current):
+!   extract_path, x1,y1,z1, x2,y2,z2, npts
+! e.g.  extract_path, 2.0,2.0,-1.0, 2.0,2.0,3.0, 160
+!
+! Optional parameters (set BEFORE calling; defaults shown):
+!   EP_ITEM, EP_COMP = result to extract   (default S , EQV)  e.g. TEMP / U,Z / S,X
+!   EP_FILE          = output CSV base name (default 'path_result')
+!   EP_NDIV          = path subdivisions   (overridden by ARG7 if given)
+!
+! Output CSV columns:  x , y , z , value   (one row per path point)
+!   path_result.csv
+!
+! Notes:
+!   - Works in /POST1 with /GRAPHICS,FULL (PATH mapping needs it).
+!   - The path must lie on the mesh (nodal/centroid mapping via PDEF).
+!   - For a multi-component result (e.g. S) use a single component (S,X / S,EQV).
+! ============================================================================
+
+/POST1
+/GRAPHICS,FULL                  ! PATH mapping requires FULL graphics
+
+! ---------- defaults ----------
+*IF,EP_SET,NE,1,THEN
+  EP_ITEM=S
+  EP_COMP=EQV
+  EP_SET=1
+*ENDIF
+*IF,EP_FILE,EQ,0,THEN
+  EP_FILE=path_result
+*ENDIF
+
+! ---------- path definition ----------
+*IF,ARG7,EQ,0,THEN              ! npts not supplied -> use EP_NDIV or 100
+  *IF,EP_NDIV,EQ,0,THEN
+    EP_NDIV=100
+  *ENDIF
+*ELSE
+  EP_NDIV=ARG7
+*ENDIF
+PATH,PX,2,10,EP_NDIV
+PPATH,1,,ARG1,ARG2,ARG3
+PPATH,2,,ARG4,ARG5,ARG6
+
+! ---------- map result onto the path ----------
+PDEF,PVAL,EP_ITEM,EP_COMP
+
+! ---------- write CSV (columns XG,YG,ZG,S,PVAL) ----------
+PAGET,PT,TABL
+*CFOPEN,EP_FILE,csv
+*VWRITE
+('x,y,z,value')
+*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,5)
+(F12.6,',',F12.6,',',F12.6,',',E14.6)
+*CFCLOS
+PADELE,ALL
+
+*MSG,INFO,EP_FILE,EP_NDIV
+Path extraction done -> %I% (%I% points)

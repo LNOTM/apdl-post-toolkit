@@ -1,0 +1,35 @@
+# ===== ANSYS solver outputs / scratch (huge, regenerable) =====
+*.rst
+*.rth
+*.esav
+*.r001
+*.full
+*.rdb
+*.db
+*.DSP
+*.ldhi
+*.mntr
+*.stat
+*.out
+*.err
+*.log
+*.lock
+
+# ===== generated post-processing outputs =====
+out/
+MPOST*.png
+path_result.csv
+set_result.txt
+set_result.csv
+
+# ===== python =====
+__pycache__/
+*.pyc
+
+# ===== web (local artifacts only) =====
+node_modules/
+
+# ===== archives / os =====
+*.zip
+Thumbs.db
+.DS_Store

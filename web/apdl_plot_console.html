@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APDL 云图出图配置台 · APDL Plot Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --bg:#0a0d12; --panel:#11151d; --panel2:#0c1017; --line:#1e2632;
+  --txt:#cdd7e3; --txt-dim:#7d8a99; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --disp:'Rajdhani',system-ui,sans-serif;
+  --amber:#ffb347; --amber2:#ff8f3d; --cyan:#4dd0e1; --ok:#3ddc97; --warn:#ffcf5c; --bad:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:13.5px}
+body{overflow:hidden;background:
+  radial-gradient(1200px 700px at 78% -10%,rgba(77,208,225,.06),transparent 60%),
+  radial-gradient(900px 600px at 8% 110%,rgba(255,179,71,.05),transparent 55%),
+  var(--bg);}
+.app{display:flex;flex-direction:column;height:100vh}
+/* header */
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#0e121a,#0a0d12);}
+.logo{display:flex;align-items:center;gap:12px;min-width:300px}
+.logo .mark{width:38px;height:38px;border-radius:9px;position:relative;
+  background:conic-gradient(from 210deg,var(--amber),var(--amber2),#ff6a3d,var(--amber));}
+.logo .mark::after{content:"";position:absolute;inset:6px;border-radius:6px;background:#0a0d12;}
+.logo .mark::before{content:"◆";position:absolute;inset:0;display:grid;place-items:center;color:var(--amber);z-index:2;font-size:13px}
+.logo h1{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.06em;margin:0;color:#eef3f8;line-height:1}
+.logo small{font-family:var(--mono);color:var(--txt-dim);font-size:10.5px;letter-spacing:.12em}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.head-note{font-family:var(--mono);color:var(--txt-dim);font-size:11px}
+/* body */
+main{flex:1;display:flex;min-height:0}
+/* left panel */
+.panel{width:322px;min-width:322px;border-right:1px solid var(--line);overflow-y:auto;background:var(--panel);
+  padding:14px 14px 26px;scrollbar-width:thin;scrollbar-color:#2a3342 transparent}
+.panel::-webkit-scrollbar{width:9px}.panel::-webkit-scrollbar-thumb{background:#232c39;border-radius:6px}
+.sec{margin-bottom:16px;border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel2)}
+.sec>h2{margin:0;padding:9px 13px;font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--amber);background:linear-gradient(90deg,rgba(255,179,71,.08),transparent);
+  border-bottom:1px solid var(--line);display:flex;align-items:center;gap:7px}
+.sec>h2 .n{font-family:var(--mono);font-size:10px;color:var(--txt-dim)}
+.sec .body{padding:11px 13px;display:grid;gap:9px}
+.row{display:grid;gap:5px}
+.row label{font-size:11px;color:var(--txt-dim);letter-spacing:.03em;display:flex;justify-content:space-between;align-items:center}
+.row label .hint{color:#5a6activi7a;font-family:var(--mono);font-size:9.5px;color:#5d6a78}
+.row.span2{grid-column:span 2}
+input[type=number],input[type=text],select{
+  width:100%;background:#0a0e15;border:1px solid #232c39;color:var(--txt);border-radius:7px;
+  padding:6px 9px;font-family:var(--mono);font-size:12.5px;outline:none;transition:border .15s}
+input:focus,select:focus{border-color:var(--cyan)}
+select{cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{cursor:pointer;padding:5px 10px;border-radius:20px;border:1px solid #26303f;background:#0c1017;
+  font-family:var(--mono);font-size:11px;color:var(--txt-dim);transition:.15s;user-select:none}
+.chip:hover{border-color:#3a4a61;color:var(--txt)}
+.chip.on{background:linear-gradient(180deg,rgba(255,179,71,.22),rgba(255,143,61,.12));color:var(--amber);
+  border-color:rgba(255,179,71,.5);box-shadow:0 0 0 1px rgba(255,179,71,.15) inset}
+.chip.on.cyan{background:linear-gradient(180deg,rgba(77,208,225,.2),rgba(77,208,225,.08));color:var(--cyan);
+  border-color:rgba(77,208,225,.45)}
+/* center: preview */
+.stage{flex:1;display:flex;flex-direction:column;min-width:0;padding:16px 18px;gap:12px}
+.stage-top{display:flex;align-items:center;gap:10px}
+.stage-top h3{margin:0;font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.08em;color:#e6edf4}
+.layout-chips{display:flex;gap:8px;margin-left:auto}
+.lchip{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;font-family:var(--mono);
+  font-size:11px;border:1px solid #26303f;background:#0c1017;color:var(--txt-dim)}
+.lchip .dot{width:8px;height:8px;border-radius:50%;background:#33404f}
+.lchip.ok{color:var(--ok);border-color:rgba(61,220,151,.35)}.lchip.ok .dot{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.lchip.bad{color:var(--bad);border-color:rgba(255,107,107,.4)}.lchip.bad .dot{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+/* plot area */
+.plot-wrap{flex:1;display:flex;min-height:0;border:1px solid #26303f;border-radius:12px;overflow:hidden;
+  box-shadow:0 10px 40px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.02) inset}
+.plot-area{flex:1;position:relative;display:flex;min-width:0;background:#fff}
+.plot-area.dark-bg{background:#000}
+#glcanvas{flex:1;display:block;width:100%;height:100%}
+.legend-col{width:118px;min-width:118px;display:flex;flex-direction:column;justify-content:center;gap:6px;
+  padding:14px 10px;border-left:1px solid rgba(0,0,0,.12)}
+.dark-bg .legend-col{border-left-color:rgba(255,255,255,.14)}
+.legend-col .lg-title{font-family:var(--mono);font-size:9.5px;letter-spacing:.04em;color:#555;text-align:center}
+.dark-bg .legend-col .lg-title{color:#9aa}
+#legendGrad{width:20px;height:200px;border-radius:4px;margin:0 auto;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.legend-col .lg-min,.legend-col .lg-max{font-family:var(--mono);font-size:10px;color:#555;text-align:center}
+.dark-bg .legend-col .lg-min,.dark-bg .legend-col .lg-max{color:#aab}
+.plot-title{position:absolute;left:12px;bottom:9px;font-family:var(--mono);font-size:12px;color:#111;max-width:60%;}
+.dark-bg .plot-title{color:#eee}
+.plot-frame{position:absolute;inset:0;border:1px solid rgba(0,0,0,.35);pointer-events:none}
+.dark-bg .plot-frame{border-color:rgba(255,255,255,.3)}
+.triad{position:absolute;left:11px;top:10px;width:44px;height:44px;pointer-events:none}
+.triad svg{width:100%;height:100%}
+.margin-guide{position:absolute;pointer-events:none}
+/* right code panel */
+.code-pane{width:344px;min-width:344px;border-left:1px solid var(--line);display:flex;flex-direction:column;background:var(--panel)}
+.code-head{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line)}
+.code-head h3{margin:0;font-family:var(--disp);font-weight:600;font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--cyan)}
+.code-head .seg{margin-left:auto;display:flex;gap:0;border:1px solid #26303f;border-radius:7px;overflow:hidden}
+.code-head .seg button{background:transparent;border:0;color:var(--txt-dim);font-family:var(--mono);font-size:10.5px;
+  padding:5px 9px;cursor:pointer}
+.code-head .seg button.on{background:rgba(77,208,225,.14);color:var(--cyan)}
+#codeBox{flex:1;overflow:auto;background:#070a10;border:0;color:#c6e2c6;font-family:var(--mono);font-size:11.4px;
+  line-height:1.55;padding:14px 15px;white-space:pre;tab-size:2;outline:none;resize:none}
+#codeBox::-webkit-scrollbar{width:9px}#codeBox::-webkit-scrollbar-thumb{background:#232c39;border-radius:6px}
+.code-foot{display:flex;gap:9px;padding:11px 13px;border-top:1px solid var(--line)}
+.btn{flex:1;padding:9px 10px;border-radius:8px;border:1px solid #2a3444;background:#10151e;color:var(--txt);
+  font-family:var(--mono);font-size:11.5px;cursor:pointer;transition:.15s;display:flex;align-items:center;justify-content:center;gap:7px}
+.btn:hover{border-color:var(--cyan);color:#fff}
+.btn.primary{background:linear-gradient(180deg,rgba(255,179,71,.24),rgba(255,143,61,.14));color:var(--amber);border-color:rgba(255,179,71,.5)}
+.btn.primary:hover{border-color:var(--amber);box-shadow:0 0 18px rgba(255,179,71,.18)}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#10151e;border:1px solid var(--cyan);
+  color:#dff6f8;padding:9px 18px;border-radius:9px;font-family:var(--mono);font-size:12px;opacity:0;transition:.25s;z-index:50;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:1180px){.code-pane{width:300px;min-width:300px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="mark"></div>
+      <div><h1>APDL PLOT CONSOLE</h1><small>SLM 热-力耦合 · 云图出图配置台</small></div>
+    </div>
+    <div class="head-right">
+      <span class="status-dot"></span><span class="head-note">实时预览 · 三约束自动校验</span>
+    </div>
+  </header>
+  <main>
+    <!-- LEFT CONTROLS -->
+    <aside class="panel" id="panel"></aside>
+
+    <!-- CENTER PREVIEW -->
+    <section class="stage">
+      <div class="stage-top">
+        <h3>出图布局预览</h3>
+        <div class="layout-chips">
+          <div class="lchip" id="chipOccl"><span class="dot"></span>不遮挡</div>
+          <div class="lchip" id="chipFull"><span class="dot"></span>不满铺</div>
+          <div class="lchip" id="chipCen"><span class="dot"></span>居中</div>
+        </div>
+      </div>
+      <div class="plot-wrap">
+        <div class="plot-area" id="plotArea">
+          <canvas id="glcanvas"></canvas>
+          <div class="legend-col" id="legendCol">
+            <div class="lg-title" id="lgTitle">SCALAR FIELD</div>
+            <canvas id="legendGrad" width="20" height="200"></canvas>
+            <div class="lg-max" id="lgMax">+1.0</div>
+            <div class="lg-min" id="lgMin">0.0</div>
+          </div>
+          <div class="plot-title" id="plotTitle">TITLE</div>
+          <div class="plot-frame" id="plotFrame"></div>
+          <div class="triad" id="triad"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT CODE -->
+    <aside class="code-pane">
+      <div class="code-head">
+        <h3>APDL 输出命令</h3>
+        <div class="seg">
+          <button id="segPlot" class="on">绘图块</button>
+          <button id="segSetup">布局宏</button>
+        </div>
+      </div>
+      <textarea id="codeBox" spellcheck="false"></textarea>
+      <div class="code-foot">
+        <button class="btn" id="btnCopy">⧉ 复制</button>
+        <button class="btn primary" id="btnDl">↓ 下载 .mac</button>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   APDL Plot Console
+   Interactive configurator: adjust view/layout/legend/result settings,
+   get a live 3D preview of the ANSYS contour-plot layout, and export the
+   matching APDL command block. Model geometry defaults from SLM_params.inp
+   (SUB_W/D/H, BUILD_W/D/H, Z_TOP -> XC/YC/ZPLOT).
+   ========================================================================= */
+"use strict";
+
+/* ---------- defaults from SLM_params.inp (F:\APDL_laser\macros\SLM_params.inp) ---------- */
+const D = {
+  subW:4.0, subD:4.0, subH:1.0,          // substrate footprint X/Y, thickness
+  buildW:3.0, buildD:3.0, buildH:3.0,    // build footprint, height (Z_TOP)
+  // derived (kept in sync)
+  get XC(){return (this.subW-this.buildW)/2 + this.buildW/2;},
+  get YC(){return (this.subD-this.buildD)/2 + this.buildD/2;},
+  // state: as-built vs released
+  released:false,
+  // view
+  viewPreset:"iso", vx:1, vy:1, vz:1,
+  up:"Z",                              // Z | Y | X
+  dist:1.15,                           // /DIST multiplier (margin)
+  focusZ:null,                         // ZPLOT; null = auto
+  // layout / legend
+  legend:true, legendPos:"RIGHT",       // RIGHT | BOTTOM
+  minmax:true, frame:true, title:true, triad:false, darkBg:false,
+  section:false,                       // mid-Y section (x-z)
+  // output
+  result:"S,EQV", item:"S", comp:"EQV",
+  gfile:1600, efacet:4, hiddentype:0,  // 0 = default, 4 = precise
+  job:"jobname", file:"rst",
+  title:"",
+};
+
+/* ---------- available results (thermal + mechanical coupled) ---------- */
+const RESULTS = [
+  {label:"von Mises 应力 S,EQV [MPa]", item:"S", comp:"EQV", unit:"MPa", title:"Residual von Mises stress S_EQV [MPa]"},
+  {label:"纵向应力 S,X [MPa]", item:"S", comp:"X", unit:"MPa", title:"Longitudinal stress S_X [MPa]"},
+  {label:"横向应力 S,Y [MPa]", item:"S", comp:"Y", unit:"MPa", title:"Transverse stress S_Y [MPa]"},
+  {label:"垂直应力 S,Z [MPa]", item:"S", comp:"Z", unit:"MPa", title:"Vertical stress S_Z [MPa]"},
+  {label:"总位移 U,SUM [mm]", item:"U", comp:"SUM", unit:"mm", title:"Total displacement U_SUM [mm]"},
+  {label:"垂直位移 U,Z [mm]", item:"U", comp:"Z", unit:"mm", title:"Vertical displacement U_Z [mm]"},
+  {label:"温度 TEMP [degC]", item:"TEMP", comp:"", unit:"degC", title:"Temperature TEMP [degC]"},
+];
+
+/* ---------- three.js setup ---------- */
+const canvas = document.getElementById("glcanvas");
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, preserveDrawingBuffer:true});
+renderer.setPixelRatio(window.devicePixelRatio||1);
+renderer.localClippingEnabled=true;
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1,1,1,-1,0.1,2000);
+scene.add(camera);
+// lights
+scene.add(new THREE.AmbientLight(0xffffff,0.62));
+const dl = new THREE.DirectionalLight(0xffffff,0.85); dl.position.set(1,1.4,2.2); scene.add(dl);
+const dl2 = new THREE.DirectionalLight(0x88aaff,0.28); dl2.position.set(-1.5,-0.8,-1.6); scene.add(dl2);
+
+let buildMesh=null, subMesh=null;
+
+/* ---------- jet colormap (like ANSYS rainbow) ---------- */
+function jet(t){
+  t=Math.max(0,Math.min(1,t));
+  const r=Math.max(0,Math.min(1,1.5-Math.abs(4*t-3)));
+  const g=Math.max(0,Math.min(1,1.5-Math.abs(4*t-2)));
+  const b=Math.max(0,Math.min(1,1.5-Math.abs(4*t-1)));
+  return [r,g,b];
+}
+
+/* fake thermal field: laser-heated near top centre */
+function fieldVal(x,y,z){
+  const XC=D.XC, YC=D.YC;
+  const r2=(x-XC)*(x-XC)+(y-YC)*(y-YC);
+  const blob=Math.exp(-r2/(0.9*0.9));
+  const depth=Math.pow(Math.max(0,z/D.buildH),1.8);
+  return blob*depth;
+}
+
+function buildGeometry(){
+  if(buildMesh){scene.remove(buildMesh); buildMesh.geometry.dispose();}
+  if(subMesh){scene.remove(subMesh); subMesh.geometry.dispose();}
+  const bw=D.buildW, bd=D.buildD, bh=D.buildH;
+  // build block, centred at (XC,YC) with z from 0 to bh
+  const gb=new THREE.BoxGeometry(bw,bd,bh, 12,12,14);
+  const pos=gb.attributes.position;
+  const colors=new Float32Array(pos.count*3);
+  for(let i=0;i<pos.count;i++){
+    // world coords of the vertex (geometry is centred; will translate below)
+    const wx=pos.getX(i)+D.XC, wy=pos.getY(i)+D.YC, wz=pos.getZ(i)+bh/2;
+    const c=jet(fieldVal(wx,wy,wz));
+    colors[i*3]=c[0]; colors[i*3+1]=c[1]; colors[i*3+2]=c[2];
+  }
+  gb.setAttribute('color', new THREE.BufferAttribute(colors,3));
+  gb.translate(D.XC, D.YC, bh/2);
+  buildMesh=new THREE.Mesh(gb,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.15}));
+  scene.add(buildMesh);
+  // substrate, spanning x:[0,SUB_W] y:[0,SUB_D] z:[-SUB_H,0]
+  const gs=new THREE.BoxGeometry(D.subW,D.subD,D.subH, 6,6,4);
+  gs.translate(D.subW/2,D.subD/2,-D.subH/2);
+  subMesh=new THREE.Mesh(gs,new THREE.MeshStandardMaterial({color:0x93a1b0,roughness:.7,metalness:.1}));
+  scene.add(subMesh);
+}
+
+/* ---------- model bounding box (visible geometry) ---------- */
+function modelBox(){
+  const box=new THREE.Box3();
+  if(buildMesh) box.expandByObject(buildMesh);
+  if(!D.released && subMesh) box.expandByObject(subMesh);
+  return box;
+}
+
+/* ---------- camera fit (reproduces /FOCUS + /AUTO + /DIST) ---------- */
+function fitCamera(){
+  const box=modelBox();
+  const center=box.getCenter(new THREE.Vector3());
+  const fz=(D.focusZ==null)?(D.released?D.buildH/2:(D.buildH-D.subH)/2):D.focusZ;
+  const focus=new THREE.Vector3(D.XC,D.YC,fz);
+  let vx=D.vx,vy=D.vy,vz=D.vz;
+  if(D.section){vx=0;vy=-1;vz=0;}
+  const dir=new THREE.Vector3(vx,vy,vz).normalize();
+  const up=D.up==='Y'?new THREE.Vector3(0,1,0):(D.up==='X'?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1));
+  if(Math.abs(dir.dot(up))>0.999){up.set(0,1,0); if(Math.abs(dir.dot(up))>0.999) up.set(0,0,1);}
+  const dist=Math.max(box.getSize(new THREE.Vector3()).length()*2.0, 0.001);
+  camera.up.copy(up);
+  camera.position.copy(focus.clone().add(dir.clone().multiplyScalar(dist)));
+  camera.lookAt(focus);
+  camera.updateMatrixWorld(true);
+
+  // project 8 corners to camera (view) space
+  const corners=[]; const mn=box.min, mx=box.max;
+  for(const X of [mn.x,mx.x]) for(const Y of [mn.y,mx.y]) for(const Z of [mn.z,mx.z])
+    corners.push(new THREE.Vector3(X,Y,Z).applyMatrix4(camera.matrixWorldInverse));
+  let minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+  for(const v of corners){minX=Math.min(minX,v.x);maxX=Math.max(maxX,v.x);minY=Math.min(minY,v.y);maxY=Math.max(maxY,v.y);}
+  const cx=(minX+maxX)/2, cy=(minY+maxY)/2;
+  let halfW=(maxX-minX)/2*D.dist, halfH=(maxY-minY)/2*D.dist;
+  const W=canvas.clientWidth||800, H=canvas.clientHeight||600, aspect=W/H;
+  if(halfW/halfH > aspect){
+    camera.left=cx-halfW; camera.right=cx+halfW;
+    camera.top=cy+halfW/aspect; camera.bottom=cy-halfW/aspect;
+  } else {
+    camera.top=cy+halfH; camera.bottom=cy-halfH;
+    camera.left=cx-halfH*aspect; camera.right=cx+halfH*aspect;
+  }
+  camera.updateProjectionMatrix();
+  return {corners};
+}
+
+/* ---------- layout check: not-occluded / not-full / centred ---------- */
+function layoutCheck(){
+  const box=modelBox();
+  const mn=box.min, mx=box.max;
+  const W=canvas.clientWidth||800, H=canvas.clientHeight||600;
+  const pts=[];
+  for(const X of [mn.x,mx.x]) for(const Y of [mn.y,mx.y]) for(const Z of [mn.z,mx.z])
+    pts.push(new THREE.Vector3(X,Y,Z).applyMatrix4(camera.matrixWorldInverse));
+  let minSx=1e9,maxSx=-1e9,minSy=1e9,maxSy=-1e9;
+  for(const v of pts){
+    const sx=(v.x-camera.left)/(camera.right-camera.left)*W;
+    const sy=(camera.top-v.y)/(camera.top-camera.bottom)*H;
+    minSx=Math.min(minSx,sx);maxSx=Math.max(maxSx,sx);minSy=Math.min(minSy,sy);maxSy=Math.max(maxSy,sy);
+  }
+  const m=Math.min(minSx, W-maxSx, minSy, H-maxSy);
+  const th=0.03*Math.min(W,H);
+  const cxS=(minSx+maxSx)/2, cyS=(minSy+maxSy)/2;
+  const cen=Math.abs(cxS-W/2)<0.06*W && Math.abs(cyS-H/2)<0.06*H;
+  const full=m>=th;
+  // "not occluded": model must not crowd the legend-side edge
+  const occl = D.legend ? (maxSx < W-0.02*W) && (minSx > 0.02*W) : full;
+  return {occl, full, cen, m, minSx,maxSx,minSy,maxSy, W,H};
+}
+
+/* ---------- legend + title + triad ---------- */
+function updateLegend(check){
+  const leg=document.getElementById('legendCol');
+  leg.style.display=D.legend?'flex':'none';
+  const grad=document.getElementById('legendGrad');
+  const g=grad.getContext('2d');
+  const lg=grad.height;
+  for(let i=0;i<lg;i++){const c=jet(1-i/lg);g.fillStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;g.fillRect(0,i,grad.width,1);}
+  document.getElementById('lgTitle').textContent=(D.item+" "+D.comp).trim()+" ["+result().unit+"]";
+  document.getElementById('lgMax').textContent=D.minmax?'MAX':'';
+  document.getElementById('lgMin').textContent=D.minmax?'MIN':'';
+  document.getElementById('lgMax').style.display=D.minmax?'block':'none';
+  document.getElementById('lgMin').style.display=D.minmax?'block':'none';
+  document.getElementById('plotTitle').style.display=D.title?'block':'none';
+  document.getElementById('plotTitle').textContent=D.title||result().title;
+  document.getElementById('plotFrame').style.display=D.frame?'block':'none';
+  document.getElementById('triad').style.display=D.triad?'block':'none';
+  drawTriad();
+}
+function drawTriad(){
+  const t=document.getElementById('triad');
+  t.innerHTML=`<svg viewBox="0 0 44 44"><g stroke-width="2">
+    <line x1="22" y1="22" x2="38" y2="10" stroke="#e33"/><text x="38" y="8" fill="#e33" font-size="8">X</text>
+    <line x1="22" y1="22" x2="6" y2="10" stroke="#3a3"/><text x="2" y="8" fill="#3a3" font-size="8">Y</text>
+    <line x1="22" y1="22" x2="22" y2="4" stroke="#33c"/><text x="20" y="2" fill="#33c" font-size="8">Z</text>
+    <circle cx="22" cy="22" r="2.4" fill="#666"/></g></svg>`;
+}
+
+/* ---------- APDL generation ---------- */
+function result(){return RESULTS.find(r=>r.item===D.item&&r.comp===D.comp)||RESULTS[0];}
+function fmt(v){const s=+v.toFixed(3);return String(s).replace(/\.0+$/,'');}
+function genSetup(plotOnly){
+  const L=[];
+  L.push("! ================================================================");
+  L.push("! SLM contour plot command block (generated by APDL Plot Console)");
+  L.push("! model: substrate+build  view=("+D.vx+","+D.vy+","+D.vz+")  up="+D.up+"  dist="+D.dist);
+  L.push("! ================================================================");
+  L.push("/POST1");
+  L.push("FILE,"+D.job+","+D.file);
+  L.push("SET,LAST");
+  if(!plotOnly){
+    L.push("/SHOW,PNG,,0");
+    L.push("/GFILE,"+D.gfile);
+    L.push("/GRAPHICS,POWER");
+    L.push("/EFACET,"+D.efacet);
+    if(D.hiddentype) L.push("/TYPE,1,"+D.hiddentype);
+    if(D.darkBg){ L.push("/RGB,INDEX,  0,  0,  0, 0"); L.push("/RGB,INDEX, 60, 60, 60,13"); L.push("/RGB,INDEX, 80, 80, 80,14"); L.push("/RGB,INDEX,100,100,100,15"); }
+    else       { L.push("/RGB,INDEX,100,100,100, 0"); L.push("/RGB,INDEX, 80, 80, 80,13"); L.push("/RGB,INDEX, 60, 60, 60,14"); L.push("/RGB,INDEX,  0,  0,  0,15"); }
+    L.push("/PLOPTS,INFO,"+(D.legend?3:0));
+    L.push("/PLOPTS,WINS,ON");
+    L.push("/PLOPTS,LEG1,0");
+    L.push("/PLOPTS,LEG2,1");
+    L.push("/PLOPTS,LEG3,1");
+    L.push("/PLOPTS,MINM,"+(D.minmax?1:0));
+    L.push("/PLOPTS,DATE,0");
+    L.push("/PLOPTS,FRAME,"+(D.frame?1:0));
+    L.push("/PLOPTS,TITLE,"+(D.title?1:0));
+    L.push("/TRIAD,"+(D.triad?"ON":"OFF"));
+  }
+  if(D.section){
+    L.push("WPCSYS,-1");
+    L.push("WPOFFS,0,"+fmt(D.YC)+",0");
+    L.push("WPROTA,0,-90,0");
+    L.push("/CPLANE,1");
+    L.push("/TYPE,1,SECT");
+    L.push("/VIEW,1,0,-1,0");
+  } else {
+    L.push("/VIEW,1,"+fmt(D.vx)+","+fmt(D.vy)+","+fmt(D.vz));
+  }
+  L.push("/VUP,1,"+D.up);
+  L.push("/ANG,1");
+  const fz=(D.focusZ==null)?(D.released?D.buildH/2:(D.buildH-D.subH)/2):D.focusZ;
+  L.push("/FOCUS,1,"+fmt(D.XC)+","+fmt(D.YC)+","+fmt(fz));
+  L.push("/AUTO,1");
+  L.push("/DIST,1,"+D.dist.toFixed(2)+",1");
+  const r=result();
+  L.push("/TITLE,"+(D.title||r.title));
+  L.push("PLNSOL,"+r.item+(r.comp?(","+r.comp):""));
+  if(D.section){L.push("");L.push("! reset section state");L.push("/TYPE,1,BASIC");L.push("/CPLANE,0");}
+  return L.join("\n");
+}
+
+/* ---------- render loop / update ---------- */
+let raf=null;
+function render(){
+  const W=canvas.clientWidth||800, H=canvas.clientHeight||600;
+  renderer.setSize(W,H,false);
+  scene.traverse(o=>{if(o.material&&o.material.clippingPlanes)o.material.clippingPlanes=[];});
+  // section clip
+  if(D.section){
+    const plane=new THREE.Plane(new THREE.Vector3(0,-1,0), D.YC);
+    [buildMesh,subMesh].forEach(m=>{if(m)m.material.clippingPlanes=[plane];});
+  }
+  fitCamera();
+  renderer.render(scene,camera);
+  const check=layoutCheck();
+  setChip('chipOccl',check.occl); setChip('chipFull',check.full); setChip('chipCen',check.cen);
+  updateLegend(check);
+  if(raf){cancelAnimationFrame(raf);raf=null;}
+}
+function setChip(id,ok){const el=document.getElementById(id);el.className='lchip '+(ok?'ok':'bad');}
+
+/* ---------- build controls UI ---------- */
+function sec(id,num,title){
+  const s=document.createElement('div');s.className='sec';s.innerHTML=`<h2><span class="n">${num}</span>${title}</h2><div class="body" id="${id}"></div>`;
+  return s;
+}
+function row(html){const d=document.createElement('div');d.className='row';d.innerHTML=html;return d;}
+function numInput(label,id,val,step,extra){
+  const r=row(`<label>${label}<span class="hint">${extra||''}</span></label>
+    <input type="number" id="${id}" value="${val}" step="${step||0.1}">`);
+  return r;
+}
+function chipRow(label,vals,id,onClass){
+  const c=document.createElement('div');c.className='chips';
+  vals.forEach(v=>{const b=document.createElement('span');b.className='chip'+(v.on?' on '+ (onClass||''):'');b.textContent=v.label;b.dataset.v=v.v;c.appendChild(b);});
+  const r=row(`<label>${label}</label>`);r.appendChild(c);return r;
+}
+function selectRow(label,id,opts){
+  const o=opts.map((x,i)=>`<option value="${x[0]}" ${i===0?'selected':''}>${x[1]}</option>`).join('');
+  return row(`<label>${label}</label><select id="${id}">${o}</select>`);
+}
+
+const panel=document.getElementById('panel');
+function buildUI(){
+  panel.innerHTML='';
+  /* 1. 模型几何 */
+  const s1=sec('b-geo','01','模型几何 (mm)');
+  const g=s1.querySelector('.body'); g.className='body grid2';
+  g.appendChild(numInput('基板 X (SUB_W)','iSubW',D.subW,0.1));
+  g.appendChild(numInput('基板 Y (SUB_D)','iSubD',D.subD,0.1));
+  g.appendChild(numInput('基板厚 (SUB_H)','iSubH',D.subH,0.1));
+  g.appendChild(numInput('成型区高 (Z_TOP)','iBuildH',D.buildH,0.1));
+  g.appendChild(numInput('成型区 X (BUILD_W)','iBuildW',D.buildW,0.1));
+  g.appendChild(numInput('成型区 Y (BUILD_D)','iBuildD',D.buildD,0.1));
+  const stateRow=chipRow('状态',[
+    {label:'带基板 as-built',v:'asb',on:true},{label:'去基板 released',v:'rel',on:false}
+  ],'stateChips');
+  stateRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.released=c.dataset.v==='rel';
+    stateRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  g.appendChild(stateRow);
+  panel.appendChild(s1);
+
+  /* 2. 视图 */
+  const s2=sec('b-view','02','视图 / 布局');
+  const v=s2.querySelector('.body');
+  const presets=chipRow('视角预设',[
+    {label:'等轴 (1,1,1)',v:'1,1,1',on:true},{label:'反等轴',v:'1,-1,1',on:false},
+    {label:'正视图 -Y',v:'0,-1,0',on:false},{label:'侧视 +X',v:'1,0,0',on:false},
+    {label:'顶视 +Z',v:'0,0,1',on:false},{label:'背视 +Y',v:'0,1,0',on:false}
+  ],'presetChips');
+  presets.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{const p=c.dataset.v.split(',');D.vx=+p[0];D.vy=+p[1];D.vz=+p[2];
+    presets.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    document.getElementById('iVx').value=D.vx;document.getElementById('iVy').value=D.vy;document.getElementById('iVz').value=D.vz;sync();});
+  v.appendChild(presets);
+  const vrow=row(`<label>自定义视图向量 /VIEW</label>`);vrow.className='row';
+  vrow.innerHTML=`<label>自定义视图向量 /VIEW</label><div class="grid3">
+    <input type="number" id="iVx" value="1" step="0.1"><input type="number" id="iVy" value="1" step="0.1"><input type="number" id="iVz" value="1" step="0.1"></div>`;
+  v.appendChild(vrow);
+  v.appendChild(selectRow('竖直轴 /VUP','iUp',[['Z','Z ↑ 高度'],['Y','Y ↑'],['X','X ↑']]));
+  v.appendChild(numInput('边距放大 /DIST','iDist',D.dist,0.05,'1.10-1.30'));
+  v.appendChild(numInput('聚焦高度 ZPLOT (空=自动)','iFocusZ',0,0.1,'自动=质心'));
+  document.getElementById('iFocusZ').value='';
+  const secRow=chipRow('截面','[{label:"表面轮廓",v:0,on:true},{label:"中面切片 (y=YC)",v:1,on:false}]','secChips');
+  secRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.section=c.dataset.v==='1';
+    secRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  v.appendChild(secRow);
+  panel.appendChild(s2);
+
+  /* 3. 图例/画布 */
+  const s3=sec('b-leg','03','图例 / 画布');
+  const l=s3.querySelector('.body');
+  const legRow=chipRow('图例','[{label:"显示 右置",v:"R",on:true},{label:"底部",v:"B",on:false},{label:"关闭",v:"OFF",on:false}]','legChips');
+  legRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.legend=c.dataset.v!=='OFF';D.legendPos=c.dataset.v;
+    legRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  l.appendChild(legRow);
+  const mmRow=chipRow('极值标注 MN/MX','[{label:"显示",v:1,on:true},{label:"隐藏",v:0,on:false}]','mmChips');
+  mmRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.minmax=c.dataset.v==='1';
+    mmRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  l.appendChild(mmRow);
+  const bgRow=chipRow('背景','[{label:"白底",v:"w",on:true},{label:"黑底",v:"b",on:false}]','bgChips');
+  bgRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.darkBg=c.dataset.v==='b';
+    bgRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    document.getElementById('plotArea').className='plot-area'+(D.darkBg?' dark-bg':'');sync();});
+  l.appendChild(bgRow);
+  const triRow=chipRow('坐标三轴 /TRIAD','[{label:"隐藏",v:0,on:true},{label:"显示",v:1,on:false}]','triChips');
+  triRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.triad=c.dataset.v==='1';
+    triRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  l.appendChild(triRow);
+  panel.appendChild(s3);
+
+  /* 4. 输出结果 */
+  const s4=sec('b-out','04','输出结果 / 设备');
+  const o=s4.querySelector('.body');
+  const sel=document.createElement('select');sel.id='iResult';
+  RESULTS.forEach((r,i)=>sel.appendChild(new Option(r.label,i===0?'selected':'')));sel.selectedIndex=0;
+  const rsel=row(`<label>结果分量 PLNSOL</label>`);rsel.appendChild(sel);o.appendChild(rsel);
+  const jrow=row(`<label>结果文件 (Jobname + 类型)</label>`);
+  const jwrap=document.createElement('div');jwrap.className='grid2';
+  jwrap.innerHTML=`<input type="text" id="iJob" value="jobname" placeholder="jobname">
+    <select id="iFileType"><option value="rst" selected>rst 结构</option><option value="rth">rth 热学</option></select>`;
+  jrow.appendChild(jwrap);o.appendChild(jrow);
+  o.appendChild(numInput('分辨率 /GFILE','iGfile',D.gfile,200));
+  o.appendChild(numInput('曲面细分 /EFACET','iEfacet',D.efacet,1));
+  const ht=chipRow('消隐线','[{label:"默认(z-buffer)",v:0,on:true},{label:"精确 /TYPE,4",v:4,on:false}]','htChips');
+  ht.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.hiddentype=+c.dataset.v;
+    ht.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  o.appendChild(ht);
+  o.appendChild(row(`<label>图标题 /TITLE</label><input type="text" id="iTitle" value="" placeholder="留空=自动"></input>`));
+  panel.appendChild(s4);
+}
+
+/* ---------- wire inputs ---------- */
+function sync(){
+  document.querySelectorAll('#b-geo input').forEach(i=>{
+    const v=parseFloat(i.value); if(!isNaN(v)){ if(i.id==='iSubW')D.subW=v; if(i.id==='iSubD')D.subD=v;
+      if(i.id==='iSubH')D.subH=v; if(i.id==='iBuildH')D.buildH=v; if(i.id==='iBuildW')D.buildW=v; if(i.id==='iBuildD')D.buildD=v; }
+  });
+  D.vx=parseFloat(document.getElementById('iVx').value)||1;
+  D.vy=parseFloat(document.getElementById('iVy').value)||1;
+  D.vz=parseFloat(document.getElementById('iVz').value)||1;
+  D.up=document.getElementById('iUp').value;
+  D.dist=parseFloat(document.getElementById('iDist').value)||1.15;
+  const fzv=document.getElementById('iFocusZ').value;
+  D.focusZ=(fzv===''||isNaN(+fzv))?null:+fzv;
+  const rr=RESULTS[document.getElementById('iResult').selectedIndex];
+  D.item=rr.item; D.comp=rr.comp;
+  D.gfile=parseInt(document.getElementById('iGfile').value)||1600;
+  D.efacet=parseInt(document.getElementById('iEfacet').value)||4;
+  D.job=document.getElementById('iJob').value.trim()||'jobname';
+  D.file=document.getElementById('iFileType').value;
+  D.title=document.getElementById('iTitle').value.trim();
+  buildGeometry(); render(); updateCode();
+}
+function updateCode(){
+  const mode=document.getElementById('segPlot').classList.contains('on');
+  const txt=genSetup(!mode);
+  document.getElementById('codeBox').value=txt;
+}
+let toastT=null;
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800);}
+
+document.getElementById('segPlot').onclick=()=>{document.getElementById('segPlot').classList.add('on');document.getElementById('segSetup').classList.remove('on');updateCode();};
+document.getElementById('segSetup').onclick=()=>{document.getElementById('segSetup').classList.add('on');document.getElementById('segPlot').classList.remove('on');updateCode();};
+document.getElementById('btnCopy').onclick=async()=>{
+  const txt=document.getElementById('codeBox').value;
+  try{await navigator.clipboard.writeText(txt);toast('已复制 APDL 命令');}
+  catch(e){document.getElementById('codeBox').select();document.execCommand('copy');toast('已复制 APDL 命令');}
+};
+document.getElementById('btnDl').onclick=()=>{
+  const txt=document.getElementById('codeBox').value;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'}));
+  a.download='SLM_plot_block.mac';a.click();URL.revokeObjectURL(a.href);toast('已下载 SLM_plot_block.mac');
+};
+
+/* resize */
+window.addEventListener('resize',()=>{buildGeometry();render();});
+
+/* init */
+buildUI();
+['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType']
+  .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
+buildGeometry();render();updateCode();
+</script>
+</body>
+</html>

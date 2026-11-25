@@ -1,0 +1,81 @@
+# APDL Post Toolkit —— 宏参数与命令参考
+
+所有宏为纯 APDL，进入 `/POST1` 并加载结果文件后调用。
+
+---
+
+## `plotfmt.mac` —— 云图布局设置
+
+一次性调用（进入 `/POST1`、`FILE`、`SET,LAST` 之后，第一张图之前）。保证其后每张云图：**不遮挡 / 不满铺 / 居中**。
+
+可选参数（调用前设置，均有默认值）：
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `PF_DIST` | `1.15` | 边距放大倍数（`/DIST,1,PF_DIST,1`；>1 缩小留白） |
+| `PF_UPN` | `1` | 竖直轴：1=Z  2=Y  3=X（`/VUP`） |
+| `PF_VX/PF_VY/PF_VZ` | `1 1 1` | 默认等轴视图向量（`/VIEW`） |
+| `PF_GFILE` | `1600` | PNG 像素高 |
+| `PF_EFACET` | `4` | 曲面细分（16 面/边） |
+| `PF_BG` | `0` | 背景：0=白底  1=黑底 |
+
+调用后单图：
+
+```apdl
+/TITLE,Residual von Mises stress [MPa]
+PLNSOL,S,EQV        ! 或 TEMP / U,SUM / S,X / S,Z / U,Z ...
+```
+
+换视角/切面/放大时，在 `PLNSOL` 前重设 `VIEW/VUP/FOCUS/AUTO/DIST`（见文件内注释模板）。
+
+---
+
+## `extract_path.mac` —— 沿路径提取 -> CSV
+
+```apdl
+extract_path, x1,y1,z1, x2,y2,z2, npts
+```
+
+可选参数（调用前设置）：
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `EP_ITEM` | `S` | 结果项（`S`/`U`/`TEMP`…） |
+| `EP_COMP` | `EQV` | 分量（`EQV`/`X`/`Y`/`Z`/`SUM`；`TEMP` 留空） |
+| `EP_FILE` | `path_result` | 输出 CSV 基名（→ `path_result.csv`） |
+| `EP_NDIV` | `100` | 路径子分段数（`ARG7` 非零时用 `ARG7`） |
+
+输出 CSV 列：`x,y,z,value`。
+
+---
+
+## `extract_set.mac` —— 选中节点/单元结果表
+
+先 `NSEL`/`ESEL` 选择，再调用：
+
+```apdl
+extract_set
+```
+
+| 参数 | 默认 | 含义 |
+|---|---|---|
+| `ES_ITEM` | `S` | 结果项 |
+| `ES_COMP` | `EQV` | 分量 |
+| `ES_FILE` | `set_result` | 输出基名（→ `set_result.txt`，另存 `.csv`） |
+| `ES_TYPE` | `0` | 0=节点（`PRNSOL`）  1=单元（`PRETAB`） |
+
+---
+
+## `multi_plot.mac` —— 批量云图
+
+需先 `plotfmt`。输出编号 PNG（ANSYS 按运行顺序编号）：
+
+`MPOST000` SEQV · `001` SX · `002` SY · `003` SZ · `004` USUM · `005` UZ · `006` TEMP
+
+> 重跑前删除旧 `MPOST*.png`（ANSYS 不覆盖顺延编号）。TEMP 需热学文件；无该结果的项会告警，按需编辑宏内列表。
+
+---
+
+## 网页控制台 `web/apdl_plot_console.html`
+
+浏览器打开即用；左栏调参、中间实时 3D 预览、右栏导出 APDL。顶部三个状态灯实时校验**不遮挡 / 不满铺 / 居中**。导出的"布局宏"与 `plotfmt.mac` 一致，"绘图块"为单张 `PLNSOL` 命令。

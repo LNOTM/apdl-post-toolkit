@@ -1,0 +1,48 @@
+! ============================================================================
+! extract_set.mac -- write a result table for the CURRENTLY SELECTED
+!                    nodes (PRNSOL) or elements (PRETAB) to a text file.
+!                    (数据提取 + 数据表格保存)
+!
+! Usage:
+!   ! select what you want first, e.g.:
+!   !   NSEL,S,LOC,Z,2.9,3.0        (top-surface nodes)
+!   !   NSEL,R,EXT
+!   extract_set
+!
+! Optional parameters (set BEFORE calling; defaults shown):
+!   ES_ITEM, ES_COMP = result        (default S , EQV)  e.g. TEMP / U,Z / S,X
+!   ES_FILE          = output base   (default 'set_result')
+!   ES_TYPE          = 0 nodal (PRNSOL) / 1 element (PRETAB)   (default 0)
+!
+! Output:  <ES_FILE>.txt   (formatted result table, first column = node/elem)
+!          <ES_FILE>.csv   (comma-separated copy of the same table)
+!
+! Notes:
+!   - PRNSOL prints the nodal solution of the selected nodes; PRETAB prints
+!     the element table of the selected elements (for element results).
+!   - Run after the results file is loaded and the desired SET is current.
+! ============================================================================
+
+/POST1
+
+! ---------- defaults ----------
+*IF,ES_SET,NE,1,THEN
+  ES_ITEM=S
+  ES_COMP=EQV
+  ES_SET=1
+*ENDIF
+*IF,ES_FILE,EQ,0,THEN
+  ES_FILE=set_result
+*ENDIF
+
+! ---------- write the result table to a file ----------
+/OUTPUT,ES_FILE,csv
+*IF,ES_TYPE,EQ,1,THEN
+  PRETAB,ES_ITEM,ES_COMP
+*ELSE
+  PRNSOL,ES_ITEM,ES_COMP
+*ENDIF
+/OUTPUT,TERM
+
+*MSG,INFO,ES_FILE
+Result table written -> %I%

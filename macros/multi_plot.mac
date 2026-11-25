@@ -1,0 +1,75 @@
+! ============================================================================
+! multi_plot.mac -- batch-output a standard set of contour PNGs
+!                    (多种云图输出)
+!
+! Assumes BEFORE calling:
+!   - /POST1 entered, results file loaded (FILE,...), SET,LAST done
+!   - plotfmt already called (output device + layout are set)
+!
+! Writes numbered PNGs (ANSYS appends 000,001,002,... in run order):
+!   MPOST000  von Mises stress        S,EQV
+!   MPOST001  longitudinal stress     S,X
+!   MPOST002  transverse stress       S,Y
+!   MPOST003  vertical stress         S,Z
+!   MPOST004  total displacement      U,SUM
+!   MPOST005  vertical displacement   U,Z
+!   MPOST006  temperature             TEMP
+!
+! Notes:
+!   - Each plot re-applies /AUTO + /DIST so the layout constraints hold.
+!   - Delete old MPOST*.png first if re-running (ANSYS does not overwrite).
+!   - TEMP needs the thermal file; S,U need the structural file. If a result
+!     is not available in the loaded file ANSYS will warn - edit the list.
+! ============================================================================
+
+! ---- 000: von Mises ----
+/TITLE,Von Mises stress S_EQV [MPa]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,S,EQV
+
+! ---- 001: longitudinal ----
+/TITLE,Longitudinal stress S_X [MPa]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,S,X
+
+! ---- 002: transverse ----
+/TITLE,Transverse stress S_Y [MPa]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,S,Y
+
+! ---- 003: vertical ----
+/TITLE,Vertical stress S_Z [MPa]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,S,Z
+
+! ---- 004: total displacement ----
+/TITLE,Total displacement U_SUM [mm]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,U,SUM
+
+! ---- 005: vertical displacement ----
+/TITLE,Vertical displacement U_Z [mm]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,U,Z
+
+! ---- 006: temperature ----
+/TITLE,Temperature TEMP [degC]
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+PLNSOL,TEMP
+
+*MSG,INFO
+multi_plot: 7 contour PNGs written (MPOST000..006)

@@ -1,0 +1,43 @@
+! ============================================================================
+! demo_plot.inp -- 云图输出示例（plotfmt 布局 + 单图 + 批量 multi_plot）
+! 运行:  mapdl -b -i demo_plot.inp -o demo_plot.out
+! 需在运行目录有求解结果（myjob.rst / myjob.rth）。
+! ============================================================================
+/POST1
+FILE,myjob,rst                ! 结构结果；热学改 ,rth
+SET,LAST
+
+! ---------- 布局设置（不遮挡/不满铺/居中） ----------
+PF_DIST=1.15                  ! 边距放大（默认 1.15）
+PF_UPN=1                      ! 竖直轴：1=Z 2=Y 3=X
+PF_VX=1
+PF_VY=1
+PF_VZ=1
+plotfmt
+
+! ---------- 单张云图 ----------
+/TITLE,Residual von Mises stress [MPa]
+PLNSOL,S,EQV
+
+! ---------- 中面切片（x-z 平面，过 y=YC） ----------
+WPCSYS,-1
+WPOFFS,0,YC,0
+WPROTA,0,-90,0
+/CPLANE,1
+/TYPE,1,SECT
+/VIEW,1,,-1
+/VUP,1,Z
+/ANG,1
+/FOCUS,1,AUTO
+/AUTO,1
+/DIST,1,PF_DIST,1
+/TITLE,Section y=YC - SEQV [MPa]
+PLNSOL,S,EQV
+/TYPE,1,BASIC
+/CPLANE,0
+
+! ---------- 批量 7 张常用云图（SEQV/SX/SY/SZ/USUM/UZ/TEMP） ----------
+multi_plot
+
+FINISH
+/EXIT,NOSAVE

@@ -1,0 +1,140 @@
+! ============================================================================
+! plotfmt.mac -- generic one-time contour-plot LAYOUT setup (ANSYS MAPDL)
+!
+! Call ONCE after entering /POST1 and BEFORE the first PLNSOL:
+!     /POST1
+!     FILE,myjob,rst            ! or ,rth for thermal
+!     SET,LAST
+!     plotfmt                   ! <- this macro
+!     /TITLE,Residual von Mises stress [MPa]
+!     PLNSOL,S,EQV
+!
+! Guarantees for every following contour plot (the three minimums):
+!   1) 不能遮挡  -- /PLOPTS,INFO,3 + /PLOPTS,WINS,ON reserve a legend column
+!      to the RIGHT of all windows and shrink the model window to its left,
+!      so the contour legend never overlaps / hides the model.
+!   2) 不能满铺到图片 -- /AUTO,1 fits the model to the window, then
+!      /DIST,1,PF_DIST,1 multiplies the fit distance (zooms OUT) -> a margin
+!      stays on every side (model never full-bleed, never touches the edge).
+!   3) 模型处于中心区域 -- /FOCUS,1,AUTO puts the view centre on the model
+!      centroid and the auto-shrunk window is symmetric about it -> centred.
+!
+! Optional parameters (set BEFORE calling; all have safe defaults):
+!   PF_DIST   = zoom / margin multiplier      (default 1.15)
+!   PF_UPN    = up axis: 1=Z  2=Y  3=X        (default 1)
+!   PF_VX / PF_VY / PF_VZ = default view vector (default 1 1 1)
+!   PF_GFILE  = PNG pixel height              (default 1600)
+!   PF_EFACET = surface facets per edge       (default 4)
+!   PF_BG     = background: 0 white  1 black  (default 0)
+!
+! This macro is SLM-agnostic: no model geometry is hard-coded.
+! ============================================================================
+
+! ---------- defaults (only if not already set) ----------
+*IF,PF_DIST,EQ,0,THEN
+  PF_DIST=1.15
+*ENDIF
+*IF,PF_UPN,EQ,0,THEN
+  PF_UPN=1
+*ENDIF
+*IF,PF_VIEWSET,NE,1,THEN
+  PF_VX=1
+  PF_VY=1
+  PF_VZ=1
+  PF_VIEWSET=1
+*ENDIF
+*IF,PF_GFILE,EQ,0,THEN
+  PF_GFILE=1600
+*ENDIF
+*IF,PF_EFACET,EQ,0,THEN
+  PF_EFACET=4
+*ENDIF
+
+! ---------- output device / quality ----------
+/SHOW,PNG,,0                    ! every plot command -> a PNG file
+/GFILE,PF_GFILE
+/GRAPHICS,POWER
+/EFACET,PF_EFACET
+
+! ---------- background ----------
+*IF,PF_BG,EQ,1,THEN             ! black background (reverse video)
+  /RGB,INDEX,  0,  0,  0, 0
+  /RGB,INDEX, 60, 60, 60,13
+  /RGB,INDEX, 80, 80, 80,14
+  /RGB,INDEX,100,100,100,15
+*ELSE                           ! white background (default)
+  /RGB,INDEX,100,100,100, 0
+  /RGB,INDEX, 80, 80, 80,13
+  /RGB,INDEX, 60, 60, 60,14
+  /RGB,INDEX,  0,  0,  0,15
+*ENDIF
+
+! ---------- legend column: kept clear of the model ----------
+/PLOPTS,INFO,3                  ! multi-legend mode (contour legend column)
+/PLOPTS,WINS,ON                 ! auto-shrink windows to make room for it
+/PLOPTS,LEG1,0                  ! drop header row (avoids truncation)
+/PLOPTS,LEG2,1                  ! keep view stats line
+/PLOPTS,LEG3,1                  ! keep the contour scale column
+/PLOPTS,MINM,1                  ! show MN/MX markers
+/PLOPTS,DATE,0                  ! no date/time in the legend column
+/PLOPTS,FRAME,1                 ! border around the model window
+/PLOPTS,TITLE,1                 ! keep /TITLE text
+
+! ---------- tidy the canvas ----------
+/TRIAD,OFF                      ! hide the coordinate triad
+
+! ---------- default iso view + centring + margin ----------
+/VIEW,1,PF_VX,PF_VY,PF_VZ
+*IF,PF_UPN,EQ,2,THEN
+  /VUP,1,Y
+*ELSEIF,PF_UPN,EQ,3,THEN
+  /VUP,1,X
+*ELSE
+  /VUP,1,Z
+*ENDIF
+/ANG,1
+/FOCUS,1,AUTO                   ! view centre on the model centroid
+/AUTO,1                         ! fit the model into the (shrunk) window
+/DIST,1,PF_DIST,1               ! zoom OUT -> margin, not full-bleed
+
+! ============================================================================
+! PER-PLOT COMMAND TEMPLATE (repeat for each contour you want)
+!
+!   --- default iso view (already set above) ---
+!   /TITLE,Your label [unit]
+!   PLNSOL,S,EQV                 ! use TEMP / U,SUM / S,X / S,Z / U,Z ...
+!
+!   --- alternative view: re-apply centring + margin so it stays centred ---
+!   /VIEW,1,1,-1,1
+!   /VUP,1,Z
+!   /ANG,1
+!   /FOCUS,1,AUTO
+!   /AUTO,1
+!   /DIST,1,PF_DIST,1            ! keep the margin
+!   /TITLE,Your label [unit]
+!   PLNSOL,S,EQV
+!
+!   --- section plot (mid-plane), e.g. x-z plane through y=YC ---
+!   WPCSYS,-1
+!   WPOFFS,0,YC,0
+!   WPROTA,0,-90,0
+!   /CPLANE,1
+!   /TYPE,1,SECT
+!   /VIEW,1,,-1
+!   /VUP,1,Z
+!   /ANG,1
+!   /FOCUS,1,AUTO
+!   /AUTO,1
+!   /DIST,1,PF_DIST,1
+!   /TITLE,Section - label [unit]
+!   PLNSOL,S,EQV
+!   ! reset after section plots:
+!   /TYPE,1,BASIC
+!   /CPLANE,0
+!
+!   --- zoom (e.g. a feature region): small /DIST -> zoom in, still centred ---
+!   /FOCUS,1,XF,YF,ZF            ! feature point
+!   /DIST,1,0.35,1
+!   /TITLE,Feature zoom - label [unit]
+!   PLNSOL,S,EQV
+! ============================================================================
