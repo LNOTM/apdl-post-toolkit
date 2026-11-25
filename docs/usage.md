@@ -81,3 +81,19 @@ extract_set
 ## 网页控制台 `web/apdl_plot_console.html`
 
 浏览器打开即用；左栏调参、中间实时 3D 预览、右栏导出 APDL。顶部三个状态灯实时校验**不遮挡 / 不满铺 / 居中**。导出的"布局宏"与 `plotfmt.mac` 一致，"绘图块"为单张 `PLNSOL` 命令。
+
+### 控件 → 导出命令 对应关系
+
+| 界面控件 | 导出 APDL |
+|---|---|
+| 结果阶段（最后一步 / 第一步 / 指定步-子步） | `SET,LAST` / `SET,ON` / `SET,ON,<step>,<sub>` |
+| 结果分量 PLNSOL | `PLNSOL,<item>[,<comp>]` |
+| 结果文件 Jobname + rst/rth | `FILE,<job>,<file>` |
+| 模型范围（含基座 / 仅部件） | 预览取景范围 + `/FOCUS` 的 Z 值 |
+| 视角 / 竖直轴 / 边距 / 聚焦高度 | `/VIEW` `/VUP` `/DIST` `/FOCUS` |
+| 图例（右置 / 底部 / 关闭） | `/PLOPTS,LEG1..LEG3` |
+| 极值标注、图框、标题、坐标三轴 | `/PLOPTS,MINM` `/FRAME` `/TITLE` `/TRIAD` |
+| 背板颜色（自由选色） | `/RGB,INDEX,<R>,<G>,<B>, 0`（按明暗自动配文字色） |
+| 分辨率 / 曲面细分 / 消隐线 | `/GFILE` `/EFACET` `/TYPE,1,4` |
+
+> 结果阶段在预览区左下角以徽标显示（如 `SET,ON,2,3`），与导出的 `SET` 命令一致；选"指定步-子步"时才显示步/子步输入框。

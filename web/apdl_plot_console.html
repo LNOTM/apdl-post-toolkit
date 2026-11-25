@@ -56,6 +56,7 @@ input[type=number],input[type=text],select{
 input[type=color]{width:100%;height:32px;padding:2px;border:1px solid #232c39;border-radius:7px;background:#0a0e15;cursor:pointer}
 input[type=color]::-webkit-color-swatch-wrapper{padding:2px}
 input[type=color]::-webkit-color-swatch{border:none;border-radius:5px}
+#setBadge{position:absolute;left:12px;bottom:10px;background:rgba(10,14,21,.78);border:1px solid rgba(255,255,255,.2);color:#dfe6f2;font:11px/1.5 var(--mono);padding:3px 8px;border-radius:6px;pointer-events:none;z-index:5}
 input:focus,select:focus{border-color:var(--cyan)}
 select{cursor:pointer}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -157,6 +158,7 @@ select{cursor:pointer}
             <div class="lg-min" id="lgMin">0.0</div>
           </div>
           <div class="plot-title" id="plotTitle">TITLE</div>
+          <div id="setBadge">SET,LAST</div>
           <div class="plot-frame" id="plotFrame"></div>
           <div class="triad" id="triad"></div>
         </div>
@@ -212,6 +214,8 @@ const D = {
   section:false,                       // mid-Y section (x-z)
   // output
   result:"S,EQV", item:"S", comp:"EQV",
+  setMode:"LAST",                 // 结果阶段: LAST(最后步) | ON(第一步) | STEP(指定步-子步)
+  setStep:1, setSub:0,            //  STEP 模式下: SET,ON,<step>,<sub>
   gfile:1600, efacet:4, hiddentype:0,  // 0 = default, 4 = precise
   job:"jobname", file:"rst",
   title:"",
@@ -404,7 +408,8 @@ function genSetup(plotOnly){
   L.push("! ================================================================");
   L.push("/POST1");
   L.push("FILE,"+D.job+","+D.file);
-  L.push("SET,LAST");
+  // 结果阶段 (结果步 / 子步): LAST = 最后一步, ON = 第一步, STEP = 指定步-子步
+  L.push(setModeText());
   if(!plotOnly){
     L.push("/SHOW,PNG,,0");
     L.push("/GFILE,"+D.gfile);
@@ -417,9 +422,10 @@ function genSetup(plotOnly){
      else          { L.push("/RGB,INDEX, 80, 80, 80,13"); L.push("/RGB,INDEX, 60, 60, 60,14"); L.push("/RGB,INDEX,  0,  0,  0,15"); }}
     L.push("/PLOPTS,INFO,"+(D.legend?3:0));
     L.push("/PLOPTS,WINS,ON");
-    L.push("/PLOPTS,LEG1,0");
-    L.push("/PLOPTS,LEG2,1");
-    L.push("/PLOPTS,LEG3,1");
+    // legend position: LEG1 = on/off, LEG2/LEG3 = placement
+    if(!D.legend||D.legendPos==="OFF"){ L.push("/PLOPTS,LEG1,0"); L.push("/PLOPTS,LEG2,0"); L.push("/PLOPTS,LEG3,0"); }
+    else if(D.legendPos==="B"){ L.push("/PLOPTS,LEG1,1"); L.push("/PLOPTS,LEG2,1"); L.push("/PLOPTS,LEG3,1"); }
+    else { L.push("/PLOPTS,LEG1,1"); L.push("/PLOPTS,LEG2,0"); L.push("/PLOPTS,LEG3,0"); }
     L.push("/PLOPTS,MINM,"+(D.minmax?1:0));
     L.push("/PLOPTS,DATE,0");
     L.push("/PLOPTS,FRAME,"+(D.frame?1:0));
@@ -569,8 +575,20 @@ function buildUI(){
   const s4=sec('b-out','04','输出结果 / 设备');
   const o=s4.querySelector('.body');
   const sel=document.createElement('select');sel.id='iResult';
-  RESULTS.forEach((r,i)=>sel.appendChild(new Option(r.label,i===0?'selected':'')));sel.selectedIndex=0;
+  RESULTS.forEach((r,i)=>sel.appendChild(new Option(r.label,String(i))));sel.selectedIndex=0;
   const rsel=row(`<label>结果分量 PLNSOL</label>`);rsel.appendChild(sel);o.appendChild(rsel);
+  // ---- 结果阶段 (分步 / 分时) ----
+  const stRow=chipRow('结果阶段 SET',[
+    {label:"最后一步 (LAST)",v:"LAST",on:true},{label:"第一步 (ON)",v:"ON",on:false},{label:"指定步-子步",v:"STEP",on:false}
+  ],'setChips');
+  const stWrap=document.createElement('div');stWrap.className='grid2';stWrap.id='setStepWrap';stWrap.style.display='none';
+  stWrap.appendChild(numInput('步 STEP','iSetStep',1,1));
+  stWrap.appendChild(numInput('子步 SUB','iSetSub',0,1));
+  stRow.appendChild(stWrap);
+  stRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.setMode=c.dataset.v;
+    stRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    stWrap.style.display=(D.setMode==='STEP'?'flex':'none');sync();});
+  o.appendChild(stRow);
   const jrow=row(`<label>结果文件 (Jobname + 类型)</label>`);
   const jwrap=document.createElement('div');jwrap.className='grid2';
   jwrap.innerHTML=`<input type="text" id="iJob" value="jobname" placeholder="jobname">
@@ -588,6 +606,12 @@ function buildUI(){
 
 /* ---------- wire inputs ---------- */
 function sync(){
+  try{ syncInner(); }catch(err){
+    if(window.console&&console.warn)console.warn('[APDL console] sync aborted:',err&&err.message);
+    try{updateCode();}catch(_){}
+  }
+}
+function syncInner(){
   document.querySelectorAll('#b-geo input').forEach(i=>{
     const v=parseFloat(i.value); if(!isNaN(v)){ if(i.id==='iSubW')D.subW=v; if(i.id==='iSubD')D.subD=v;
       if(i.id==='iSubH')D.subH=v; if(i.id==='iBuildH')D.buildH=v; if(i.id==='iBuildW')D.buildW=v; if(i.id==='iBuildD')D.buildD=v; }
@@ -599,20 +623,25 @@ function sync(){
   D.dist=parseFloat(document.getElementById('iDist').value)||1.15;
   const fzv=document.getElementById('iFocusZ').value;
   D.focusZ=(fzv===''||isNaN(+fzv))?null:+fzv;
-  const rr=RESULTS[document.getElementById('iResult').selectedIndex];
+  const rr=RESULTS[(function(){const i=document.getElementById('iResult').selectedIndex;return (i>=0)?i:0;})()];
   D.item=rr.item; D.comp=rr.comp;
   D.gfile=parseInt(document.getElementById('iGfile').value)||1600;
   D.efacet=parseInt(document.getElementById('iEfacet').value)||4;
   D.job=document.getElementById('iJob').value.trim()||'jobname';
   D.file=document.getElementById('iFileType').value;
   D.title=document.getElementById('iTitle').value.trim();
+  D.setStep=parseInt(document.getElementById('iSetStep').value)||1;
+  D.setSub=Math.max(0,parseInt(document.getElementById('iSetSub').value)||0);
   buildGeometry(); render(); updateCode();
 }
 function updateCode(){
   const mode=document.getElementById('segPlot').classList.contains('on');
   const txt=genSetup(!mode);
   document.getElementById('codeBox').value=txt;
+  const b=document.getElementById('setBadge');
+  if(b)b.textContent=setModeText();
 }
+function setModeText(){return D.setMode==='ON'?'SET,ON':(D.setMode==='STEP'?'SET,ON,'+D.setStep+','+D.setSub:'SET,LAST');}
 let toastT=null;
 function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');
   clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1800);}
@@ -635,7 +664,7 @@ window.addEventListener('resize',()=>{buildGeometry();render();});
 
 /* init */
 buildUI();
-['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType']
+['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub']
   .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
 buildGeometry();render();updateCode();
 </script>
