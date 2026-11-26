@@ -420,8 +420,11 @@ function genSetup(plotOnly){
   // 结果阶段 (结果步 / 子步): LAST = 最后一步, ON = 第一步, STEP = 指定步-子步
   L.push(setModeText());
   if(!plotOnly){
-    if(D.showFormat==="PDF"){ L.push("/SHOW,PDF,,1"); }
-    else { L.push("/SHOW,PNG,,0"); }
+    // /SHOW,Fname,Option,VECT : 3rd field is VECT (0=raster, 1=vector)
+    // NOTE: Option=REV would reverse background/colour, but ANSYS ignores REV
+    // when a colour map table (/RGB) is in effect -- which our /RGB,INDEX
+    // background always is. So background colour is set via /RGB,INDEX,*,0 only.
+    L.push("/SHOW,"+D.showFormat+",,0");
     L.push("/GFILE,"+D.gfile);
     L.push("/GRAPHICS,"+D.graphics);
     L.push("/EFACET,"+D.efacet);
@@ -667,7 +670,9 @@ function buildUI(){
   /* 5. 图形输出 / 高级 */
   const s5=sec('b-adv','05','图形输出 / 高级');
   const a=s5.querySelector('.body');
-  a.appendChild(selectRow('输出格式 /SHOW','iShow',[['PNG','PNG 位图'],['PDF','PDF 矢量']]));
+  // /SHOW has no PDF keyword (ANSYS treats an unknown Fname as a file name);
+  // real options are PNG / JPEG / TIFF (raster) and PSCR (vector .eps)
+  a.appendChild(selectRow('输出格式 /SHOW','iShow',[['PNG','PNG 位图'],['JPEG','JPEG 位图'],['TIFF','TIFF 位图'],['PSCR','PSCR 矢量 (.eps)']]));
   a.appendChild(selectRow('图形模式 /GRAPHICS','iGraphics',[['POWER','POWER 精确'],['BASIC','BASIC 快速']]));
   const angRow=chipRow('角度标注 /ANG',[{label:"显示",v:1,on:true},{label:"隐藏",v:0,on:false}],'angChips');
   angRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.ang=+c.dataset.v;

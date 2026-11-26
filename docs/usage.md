@@ -95,7 +95,7 @@ extract_set
 | 极值标注、图框、标题、坐标三轴 | `/PLOPTS,MINM` `/FRAME` `/TITLE` `/TRIAD` |
 | 背板颜色（自由选色） | `/RGB,INDEX,<R>,<G>,<B>, 0`（按明暗自动配文字色） |
 | 分辨率 / 曲面细分 / 消隐线 | `/GFILE` `/EFACET` `/TYPE,1,4` |
-| 输出格式 / 图形模式 | `/SHOW,PNG` 或 `/SHOW,PDF` ／ `/GRAPHICS,POWER\|BASIC` |
+| 输出格式 / 图形模式 | `/SHOW,PNG\|JPEG\|TIFF\|PSCR,,0` ／ `/GRAPHICS,POWER\|BASIC` |
 | 角度标注 / 自动缩放 / 图形窗口 | `/ANG` `/AUTO` `/PLOPTS,WINS` |
 
 ### 数据提取命令块
@@ -113,5 +113,30 @@ extract_set
 > 宏内默认值由 `*IF,EP_SET,NE,1,THEN` 逻辑管理，会**覆盖**外部设置；因此命令块自动带上
 > `EP_SET/EP_FSET/EP_NSET` 与 `ES_SET/ES_FSET` 标志位——漏掉它们会导致你选的分量被默认值覆盖。
 > 运行前请把 `APDL_PATH` 改为实际的宏目录。
+
+### 背景色：为何用 `/RGB,INDEX` 而不是 `/SHOW,...,REV`
+
+ANSYS 的 `/SHOW` 确实有 `REV`（反色，黑↔白）选项，但同一文档注明：
+
+> *This option is ignored if a previously specified color map table (`/CMAP` or `/RGB`) is in effect.*
+
+实测（Mechanical APDL 2022 R1，批处理 PNG）：`/SHOW,PNG,REV` 会被接受（命令回显出现
+`- REVERSE VIDEO`），但输出 PNG 的背景**仍是纯白 (255,255,255)**，云图颜色也完全不变——
+PNG 输出自带内置色彩表，导致 `REV` 被忽略。
+
+因此控制台用 `/RGB,INDEX,<R>,<G>,<B>, 0` 设置背景索引色：只改背景、不影响云图配色，
+并按背景明暗自动切换文字/图例色（索引 13/14/15）。
+
+### 输出格式的实测范围
+
+`/SHOW` 的 Fname 无 `PDF` 关键字：传 `PDF` 会被当成**文件名**（生成名为 `PDF` 的图形文件，
+既非 PDF 也非 PNG）。实测可用的真实格式：
+
+| 选项 | 命令 | 实测产物 |
+|---|---|---|
+| PNG | `/SHOW,PNG,,0` | `*.png`（`89 50 4E 47` 签名） |
+| JPEG | `/SHOW,JPEG,,0` | `*.jpg`（`FF D8 FF` 签名） |
+| TIFF | `/SHOW,TIFF,,0` | `*.tif`（`49 49 2A 00` 签名） |
+| PSCR | `/SHOW,PSCR,,0` | `*.eps` 矢量（`%!PS-Ado` 签名） |
 
 > 结果阶段在预览区左下角以徽标显示（如 `SET,ON,2,3`），与导出的 `SET` 命令一致；选"指定步-子步"时才显示步/子步输入框。
