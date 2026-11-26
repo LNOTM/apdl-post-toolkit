@@ -16,7 +16,7 @@
 | **多种云图输出** | `macros/multi_plot.mac` | 一次批量输出 SEQV/SX/SY/SZ/USUM/UZ/TEMP 共 7 张 PNG |
 | **云图细节设置** | `macros/plotfmt.mac` | 布局宏：**不遮挡**（图例右置不压模型）、**不满铺**（留白边距）、**居中**（质心对中） |
 | **云图细节设置** | `web/apdl_plot_console.html` | 网页配置台：实时 3D 预览 + 三约束自动校验 + 结果阶段/分量/背板选色/输出格式等全套参数，实时导出 APDL 命令 |
-| **数据提取（网页）** | `web/apdl_plot_console.html` | "数据提取"标签：路径 PATH / 选集 SET 两种模式，选数据类型+分量，导出宏调用命令块（含 `EP_SET/ES_SET` 等 DEF 标志位） |
+| **数据提取（网页）** | `web/apdl_plot_console.html` | "数据提取"标签：路径 PATH / 选集 SET 两种模式，选数据类型+分量，导出**完全内联**的提取命令块（不依赖宏文件/`$APDL_PATH`） |
 
 三条云图布局硬性约束（由 `plotfmt.mac` 与网页控制台保证）：
 
@@ -54,7 +54,7 @@ APDL_post_toolkit/
 
 用浏览器打开 `web/apdl_plot_console.html`：
 
-1. 填模型几何（基板/成型区尺寸，缺省为某 3×3×3 mm 算例，可改）；
+1. 填模型几何（基座 / 部件尺寸，缺省为某 3×3×3 mm 算例，可改）；
 2. 调视角、边距 `PF_DIST`、图例、背景、标题、结果分量（`S,EQV`/`S,X`/`U,SUM`/`TEMP`…）；
 3. 右侧实时生成 APDL 命令，三个状态灯自动校验 **不遮挡 / 不满铺 / 居中**；
 4. 点 **复制** 或 **下载 .mac** 得到命令块，粘贴进 ANSYS 后处理。

@@ -2,6 +2,8 @@
 ! demo_extract.inp -- 数据提取 + 表格保存示例（extract_path + extract_set）
 ! 运行:  mapdl -b -i demo_extract.inp -o demo_extract.out
 ! 需在运行目录有求解结果（myjob.rst / myjob.rth）。
+! 注意: 需把 extract_path.mac 和 extract_set.mac 复制到运行目录（或在此目录运行），
+!       ANSYS 2022 R1 的 INCLUDE / $APDL_PATH / /PSEARCH 均不能从别处加载宏。
 ! ============================================================================
 /POST1
 FILE,myjob,rst

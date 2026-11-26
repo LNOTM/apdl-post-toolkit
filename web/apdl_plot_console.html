@@ -202,8 +202,6 @@ const D = {
   // derived (kept in sync)
   get XC(){return (this.subW-this.buildW)/2 + this.buildW/2;},
   get YC(){return (this.subD-this.buildD)/2 + this.buildD/2;},
-  // model scope: include base vs part only (generic)
-  released:false, partOnly:false,
   // view
   viewPreset:"iso", vx:1, vy:1, vz:1,
   up:"Z",                              // Z | Y | X
@@ -312,7 +310,7 @@ function buildGeometry(){
 function modelBox(){
   const box=new THREE.Box3();
   if(buildMesh) box.expandByObject(buildMesh);
-  if(!D.partOnly && subMesh) box.expandByObject(subMesh);
+  if(subMesh) box.expandByObject(subMesh);
   return box;
 }
 
@@ -320,7 +318,7 @@ function modelBox(){
 function fitCamera(){
   const box=modelBox();
   const center=box.getCenter(new THREE.Vector3());
-  const fz=(D.focusZ==null)?(D.partOnly?D.buildH/2:(D.buildH-D.subH)/2):D.focusZ;
+  const fz=(D.focusZ==null)?(D.buildH-D.subH)/2:D.focusZ;
   const focus=new THREE.Vector3(D.XC,D.YC,fz);
   let vx=D.vx,vy=D.vy,vz=D.vz;
   if(D.section){vx=0;vy=-1;vz=0;}
@@ -457,7 +455,7 @@ function genSetup(plotOnly){
   }
   L.push("/VUP,1,"+D.up);
   L.push("/ANG,"+(D.ang?1:0));
-  const fz=(D.focusZ==null)?(D.partOnly?D.buildH/2:(D.buildH-D.subH)/2):D.focusZ;
+  const fz=(D.focusZ==null)?(D.buildH-D.subH)/2:D.focusZ;
   L.push("/FOCUS,1,"+fmt(D.XC)+","+fmt(D.YC)+","+fmt(fz));
   L.push("/AUTO,"+(D.auto?1:0));
   L.push("/DIST,1,"+D.dist.toFixed(2)+",1");
@@ -479,40 +477,52 @@ function genExtract(){
   L.push("/POST1");
   L.push("FILE,"+D.job+","+D.file);
   L.push(setModeText());
-  L.push("! ---- include the extraction macro (set APDL_PATH to the macros folder) ----");
-  L.push("$APDL_PATH = '"+D.macDir+"'");
-  L.push("$INCLUDE = 1");
-  L.push("INCLUDE,'extract_"+(isPath?"path":"set")+".mac'");
   L.push("");
+  L.push("! ---- data type (APDL strings MUST be single-quoted) ----");
+  const itemV=D.exItem;
+  // SET mode (PRNSOL): single components are unreliable on some result files
+  // (measured: PRNSOL,S,EQV and S,X warn 'third argument not recognized'),
+  // so S -> COMP (all components), U -> SUM (verified), TEMP -> no component.
+  const compV=isPath?D.exComp:(itemV==='S'?'COMP':(itemV==='U'?'SUM':''));
+  L.push("ITEM='"+itemV+"'");
+  L.push("COMP='"+compV+"'");
   if(isPath){
-    L.push("! ---- data type (APDL strings MUST be single-quoted) ----");
-    L.push("EP_ITEM='"+D.exItem+"'");
-    L.push("EP_COMP='"+D.exComp+"'");
-    L.push("EP_SET=1");
-    L.push("EP_FILE='"+D.exFile+"'");
-    L.push("EP_FSET=1");
-    L.push("EP_NDIV="+D.npts);
-    L.push("EP_NSET=1");
     L.push("/GRAPHICS,FULL");
-    L.push("! ---- extract_path, x1,y1,z1, x2,y2,z2, npts ----");
-    L.push("extract_path, "+fmt(D.p0[0])+","+fmt(D.p0[1])+","+fmt(D.p0[2])+", "+fmt(D.p1[0])+","+fmt(D.p1[1])+","+fmt(D.p1[2])+", "+D.npts);
+    L.push("! ---- path: start (x1,y1,z1) -> end (x2,y2,z2), "+D.npts+" points ----");
+    L.push("PATH,EXTRP,2,10,"+D.npts);
+    L.push("PPATH,1,,"+fmt(D.p0[0])+","+fmt(D.p0[1])+","+fmt(D.p0[2]));
+    L.push("PPATH,2,,"+fmt(D.p1[0])+","+fmt(D.p1[1])+","+fmt(D.p1[2]));
+    if(compV!=="")L.push("PDEF,PVAL,ITEM,COMP");else L.push("PDEF,PVAL,ITEM");
+    L.push("PAGET,PT,TABL");
+    L.push("*CFOPEN,"+D.exFile+",csv");
+    L.push("*VWRITE");
+    L.push("('x,y,z,value')");
+    L.push("*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,5)");
+    L.push("(F12.6,',',F12.6,',',F12.6,',',E14.6)");
+    L.push("*CFCLOS");
+    L.push("PADELE,ALL");
     L.push("! -> "+D.exFile+".csv   (columns: x, y, z, value)");
   } else {
-    L.push("! ---- data type (APDL strings MUST be single-quoted) ----");
-    L.push("ES_ITEM='"+D.exItem+"'");
-    L.push("ES_COMP='"+(D.exComp||'COMP')+"'");
-    L.push("ES_SET=1");
-    L.push("ES_FILE='"+D.exFile+"'");
-    L.push("ES_FSET=1");
-    L.push("ES_TYPE="+D.selType);
     L.push("");
     L.push("! ---- selection ----");
     if(D.selType===1){ L.push("ESEL,ALL"); } else { L.push("NSEL,ALL"); }
     if(D.selBy==="LOCZ"){
       L.push(((D.selType===1)?"ESEL,S,LOC,Z":"NSEL,S,LOC,Z")+","+fmt(D.zmin)+","+fmt(D.zmax));
     } else if(D.selBy==="NEXT"){ L.push((D.selType===1)?"ESEL,R,EXT":"NSEL,R,EXT"); }
-    else { L.push(""); }
-    L.push("extract_set");
+    else { L.push("! (current selection kept)"); }
+    L.push("");
+    L.push("! ---- keep the branch OUTSIDE the /OUTPUT window: ----");
+    L.push("! ANSYS batch-echoes *IF/*ELSE text into the current output file,");
+    L.push("! so a branch inside /OUTPUT..OUTPUT,TERM would corrupt the CSV.");
+    if(D.selType===1){
+      L.push("/OUTPUT,"+D.exFile+",csv");
+      L.push("PRETAB,ITEM,COMP");
+      L.push("/OUTPUT,TERM");
+    } else {
+      L.push("/OUTPUT,"+D.exFile+",csv");
+      if(compV!==""){ L.push("PRNSOL,ITEM,COMP"); } else { L.push("PRNSOL,ITEM"); }
+      L.push("/OUTPUT,TERM");
+    }
     L.push("ALLSEL");
     L.push("! -> "+D.exFile+".csv   (first column = node / element)");
   }
@@ -572,12 +582,6 @@ function buildUI(){
   g.appendChild(numInput('部件高 Z','iBuildH',D.buildH,0.1));
   g.appendChild(numInput('部件 X','iBuildW',D.buildW,0.1));
   g.appendChild(numInput('部件 Y','iBuildD',D.buildD,0.1));
-  const stateRow=chipRow('模型范围',[
-    {label:'含基座 (部件+基座)',v:'inc',on:true},{label:'仅部件',v:'part',on:false}
-  ],'scopeChips');
-  stateRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.partOnly=c.dataset.v==='part';
-    stateRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
-  g.appendChild(stateRow);
   panel.appendChild(s1);
 
   /* 2. 视图 */
@@ -701,11 +705,11 @@ function buildUI(){
     emRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');exToggle();sync();});
   e6.appendChild(emRow);
   e6.appendChild(selectRow('结果项（数据类型）','iExItem',[['S','应力 S'],['U','位移 U'],['TEMP','温度 TEMP']]));
-  e6.appendChild(selectRow('分量','iExComp',[
+  e6.appendChild(selectRow('分量（路径模式）','iExComp',[
     ['EQV','EQV von Mises'],['COMP','COMP 全部分量'],['X','X'],['Y','Y'],['Z','Z'],['SUM','SUM 合量'],['NONE','(空, 用于 TEMP)']
   ]));
+  e6.appendChild(row(`<label>选集（PRNSOL）自动用可靠分量：S→COMP 全部件 / U→SUM / TEMP→无分量</label>`));
   e6.appendChild(row(`<label>输出文件基名</label><input type="text" id="iExFile" value="${D.exFile}"></input>`));
-  e6.appendChild(row(`<label>宏目录 APDL_PATH</label><input type="text" id="iMacDir" value="${D.macDir}"></input>`));
 
   // 路径模式参数
   const pWrap=document.createElement('div');pWrap.id='exPathWrap';
@@ -770,8 +774,7 @@ function syncInner(){
   const ecv=document.getElementById('iExComp').value;
   D.exComp=(ecv==='NONE')?'':ecv;
   D.exFile=document.getElementById('iExFile').value.trim()||'path_result';
-  D.macDir=document.getElementById('iMacDir').value.trim()||'C:\\APDL_post_toolkit\\macros';
-  D.p0=[+document.getElementById('iP0x').value,+document.getElementById('iP0y').value,+document.getElementById('iP0z').value];
+    D.p0=[+document.getElementById('iP0x').value,+document.getElementById('iP0y').value,+document.getElementById('iP0z').value];
   D.p1=[+document.getElementById('iP1x').value,+document.getElementById('iP1y').value,+document.getElementById('iP1z').value];
   D.npts=parseInt(document.getElementById('iNpts').value)||160;
   D.zmin=parseFloat(document.getElementById('iZmin').value)||0;
@@ -812,7 +815,7 @@ window.addEventListener('resize',()=>{buildGeometry();render();});
 /* init */
 buildUI();
 ['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub','iShow','iGraphics',
-  'iExItem','iExComp','iExFile','iMacDir','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy']
+  'iExItem','iExComp','iExFile','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy']
   .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
 buildGeometry();render();updateCode();
 </script>

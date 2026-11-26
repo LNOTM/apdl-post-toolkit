@@ -2,6 +2,11 @@
 
 所有宏为纯 APDL，进入 `/POST1` 并加载结果文件后调用。
 
+> **宏加载方式（实测 ANSYS 2022 R1）**：把 `.mac` 文件**复制到当前工作目录**（或在宏目录下运行）
+> 即可按名字调用（如 `extract_set`）。实测 `INCLUDE` 命令、`$APDL_PATH`+`$INCLUDE`、
+> `/PSEARCH` 在此版本**均不能**从非工作目录加载宏；网页控制台因此改用**完全内联**命令，
+> 不依赖宏文件。
+
 ---
 
 ## `plotfmt.mac` —— 云图布局设置
@@ -89,7 +94,6 @@ extract_set
 | 结果阶段（最后一步 / 第一步 / 指定步-子步） | `SET,LAST` / `SET,ON` / `SET,ON,<step>,<sub>` |
 | 结果分量 PLNSOL | `PLNSOL,<item>[,<comp>]` |
 | 结果文件 Jobname + rst/rth | `FILE,<job>,<file>` |
-| 模型范围（含基座 / 仅部件） | 预览取景范围 + `/FOCUS` 的 Z 值 |
 | 视角 / 竖直轴 / 边距 / 聚焦高度 | `/VIEW` `/VUP` `/DIST` `/FOCUS` |
 | 图例（右置 / 底部 / 关闭） | `/PLOPTS,LEG1..LEG3` |
 | 极值标注、图框、标题、坐标三轴 | `/PLOPTS,MINM` `/FRAME` `/TITLE` `/TRIAD` |
@@ -104,15 +108,16 @@ extract_set
 
 | 设置 | 导出 |
 |---|---|
-| 提取模式 | `INCLUDE,'extract_path.mac'` ／ `extract_set.mac` |
-| 结果项（数据类型）+ 分量 | `EP_ITEM/ES_ITEM='S'` + `EP_COMP/ES_COMP='EQV'`（TEMP 自动留空） |
-| 输出文件基名 | `EP_FILE/ES_FILE='...'` → `<name>.csv` |
-| 路径起点/终点 + 采样点数 | `extract_path, x1,y1,z1, x2,y2,z2, npts` |
-| 节点/单元 + 选择方式 | `ES_TYPE` + `NSEL,ESEL,S,LOC,Z,min,max` |
+| 提取模式 | 路径：`PATH`+`PDEF`+`PAGET`+`*CFWRITE` ／ 选集：`/OUTPUT`+`PRNSOL`/`PRETAB` |
+| 结果项（数据类型）+ 分量 | `ITEM='S'` + `COMP='EQV'`（TEMP 自动留空） |
+| 输出文件基名 | `*CFOPEN,<名>,csv` ／ `/OUTPUT,<名>,csv` → `<名>.csv` |
+| 路径起点/终点 + 采样点数 | `PATH,EXTRP,2,10,n` + `PPATH,1,,x1,y1,z1` + `PPATH,2,,x2,y2,z2` |
+| 节点/单元 + 选择方式 | `NSEL,ESEL,S,LOC,Z,min,max`（或 `R,EXT`） |
 
-> 宏内默认值由 `*IF,EP_SET,NE,1,THEN` 逻辑管理，会**覆盖**外部设置；因此命令块自动带上
-> `EP_SET/EP_FSET/EP_NSET` 与 `ES_SET/ES_FSET` 标志位——漏掉它们会导致你选的分量被默认值覆盖。
-> 运行前请把 `APDL_PATH` 改为实际的宏目录。
+> 命令块为**完全内联**的 APDL，**不依赖宏文件或 `$APDL_PATH`**——直接粘贴进 ANSYS 后处理即可运行。
+> 宏（`extract_path.mac` / `extract_set.mac`）仍可在批处理中单独调用；ANSYS 2022 R1 的 `INCLUDE`
+> 命令在 `/POST1` 下不被识别，故控制台不再使用它。
+> 选集输出的 `/OUTPUT` 窗口内不含任何 `*IF` 分支——否则 ANSYS 会把分支回显写进 CSV（实测确认）。
 
 ### 背景色：为何用 `/RGB,INDEX` 而不是 `/SHOW,...,REV`
 

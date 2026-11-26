@@ -1,11 +1,10 @@
 ! ============================================================================
-! extract_set.mac -- write a result table for the CURRENTLY SELECTED
-!                    nodes (PRNSOL) or elements (PRETAB) to a text file.
-!                    (数据提取 + 数据表格保存)
+! extract_set.mac -- write a nodal result table (PRNSOL) for the CURRENTLY
+!                    SELECTED nodes to a clean CSV.
 !
 ! Usage:
 !   ! select what you want first, e.g.:
-!   !   NSEL,S,LOC,Z,2.9,3.0        (top-surface nodes)
+!   !   NSEL,S,LOC,Z,2.9,3        (top-surface nodes)
 !   !   NSEL,R,EXT
 !   extract_set
 !
@@ -13,19 +12,25 @@
 !   IMPORTANT: string values MUST be single-quoted (APDL rule):
 !     ES_ITEM  = result item   (default 'S')    e.g. 'S' / 'U' / 'TEMP'
 !     ES_COMP  = component     (default 'COMP') e.g. 'COMP'(all) / 'SUM' / 'X'
-!                leave '' for TEMP
-!     ES_FILE  = output base   (default 'set_result') -> set_result.txt / .csv
-!     ES_TYPE  = 0 nodal (PRNSOL) / 1 element (PRETAB)   (default 0)
+!                NOTE: must stay non-empty -- PRNSOL needs a component for S/U,
+!                and a branch for the empty case would corrupt the CSV (see Notes)
+!     ES_FILE  = output base   (default 'set_result') -> set_result.csv
 !
-! Output:  <ES_FILE>.csv   (formatted result table, first column = node/elem)
+! Output:  <ES_FILE>.csv   (clean table: title/header + one row of node columns
+!                           and one row of values; no command-echo lines)
 !
 ! Notes:
-!   - PRNSOL prints the nodal solution of the selected nodes; PRETAB prints
-!     the element table of the selected elements (for element results).
-!   - Run after the results file is loaded and the desired SET is current.
-!   - 'COMP' lists ALL components (e.g. all 6 stress comps) and is the robust
-!     default; some result files only accept 'COMP' for a single-component
-!     listing (a single PRNSOL,S,X may warn 'third argument not recognized').
+!   - ANSYS INCLUDE pre-expands the whole macro body, so the command echo of
+!     everything in it is flushed late -- into whatever output file is current.
+!     A *IF sitting inside the /OUTPUT.../OUTPUT,TERM window therefore lands in
+!     the CSV. This macro is deliberately branch-free for that reason.
+!   - Element results (PRETAB): write the three lines inline instead of using a
+!     macro, e.g.
+!         ESEL,S,LOC,Z,2.9,3
+!         /OUTPUT,set_result,csv
+!         PRETAB,S,COMP
+!         /OUTPUT,TERM
+!         ESEL,ALL
 ! ============================================================================
 
 /POST1
@@ -42,19 +47,9 @@
 *ENDIF
 
 ! ---------- write the result table to a file ----------
-*IF,ES_TYPE,EQ,1,THEN
-  /OUTPUT,ES_FILE,csv
-  PRETAB,ES_ITEM,ES_COMP
-  /OUTPUT,TERM
-*ELSE
-  /OUTPUT,ES_FILE,csv
-  *IF,ES_COMP,EQ,'',THEN
-    PRNSOL,ES_ITEM
-  *ELSE
-    PRNSOL,ES_ITEM,ES_COMP
-  *ENDIF
-  /OUTPUT,TERM
-*ENDIF
+/OUTPUT,ES_FILE,csv
+PRNSOL,ES_ITEM,ES_COMP
+/OUTPUT,TERM
 
 *MSG,INFO
 Result table written
