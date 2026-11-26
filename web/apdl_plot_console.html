@@ -143,20 +143,17 @@ select{cursor:pointer}
 .code-head .seg button{background:transparent;border:0;color:var(--txt-dim);font-family:var(--mono);font-size:10.5px;
   padding:5px 9px;cursor:pointer}
 .code-head .seg button.on{background:rgba(13,147,173,.14);color:var(--cyan)}
-#codeBox{flex:1;overflow:auto;background:#f7f9fb;border:0;color:#2b3a48;font-family:var(--mono);
-  font-size:11.4px;line-height:1.5;padding:12px 12px 16px;outline:none}
+#codeBox{flex:1;overflow:auto;background:#fbfcfe;border:0;color:#2b3a48;font-family:var(--mono);
+  font-size:11.4px;line-height:1.5;padding:6px 0 16px;outline:none}
 #codeBox::-webkit-scrollbar{width:9px}#codeBox::-webkit-scrollbar-thumb{background:#c9d3de;border-radius:6px}
-/* command module cards: a coloured background per command group + its role */
-.cg{border:1px solid var(--line);border-left:4px solid var(--c);border-radius:9px;overflow:hidden;
-  margin:0 0 9px;background:#fff;box-shadow:0 1px 3px rgba(30,50,70,.05)}
-.cg-head{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--c-bg);
-  border-bottom:1px solid var(--c-bd)}
-.cg-tag{font-family:var(--sans);font-weight:600;font-size:11px;letter-spacing:.05em;color:var(--c);white-space:nowrap}
-.cg-role{font-family:var(--mono);font-size:10px;color:var(--c-dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cg-pre{margin:0;padding:8px 11px;white-space:pre;tab-size:2;overflow-x:auto;color:#2b3a48}
-.cg-pre::-webkit-scrollbar{height:8px}.cg-pre::-webkit-scrollbar-thumb{background:#d5dde5;border-radius:5px}
+/* command modules as continuous semi-transparent colour bands (no boxes) */
+.cg-run{padding:3px 14px 5px}
+.cg-tagline{font-family:var(--sans);font-weight:600;font-size:10px;letter-spacing:.05em;color:var(--c);
+  padding-top:3px;padding-bottom:1px}
+.cg-tagline .cg-role{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--c-dim);margin-left:4px}
+.cg-lines{white-space:pre;tab-size:2;color:#2b3a48}
 .code-legend{display:flex;flex-wrap:wrap;gap:5px 12px;padding:7px 12px;border-bottom:1px solid var(--line);
-  background:#fbfcfe;font-family:var(--sans);font-size:10px;color:var(--txt-dim)}
+  background:#fff;font-family:var(--sans);font-size:10px;color:var(--txt-dim)}
 .code-legend .lg-k{display:flex;align-items:center;gap:5px;white-space:nowrap}
 .code-legend .lg-k i{width:9px;height:9px;border-radius:3px;display:inline-block}
 .code-legend .lg-k.other i{background:#dfe4e9}
@@ -1117,6 +1114,7 @@ function roleOf(cat){
   }
 }
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function tint(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
 function renderCode(){
   const box=document.getElementById('codeBox');
   const lines=(D.codeText||'').split('\n');
@@ -1140,13 +1138,16 @@ function renderCode(){
   }
   flush();
   if(pending.length&&groups.length) groups[groups.length-1].lines=groups[groups.length-1].lines.concat(pending);
+  // one continuous column of bands: each command group is a translucent
+  // colour band (its current role on the first line) with no boxes / gaps.
   box.innerHTML=groups.map(g=>{
     const c=CGROUPS[g.cat]||CGROUPS.other;
     const text=g.lines.join('\n').replace(/^\n+|\n+$/g,'');
     if(!text.trim())return '';
-    return '<div class="cg" style="--c:'+c.color+';--c-bg:'+c.bg+';--c-bd:'+c.bd+';--c-dim:'+c.dim+'">'
-      +'<div class="cg-head"><span class="cg-tag">'+c.label+'</span><span class="cg-role">'+escHtml(roleOf(g.cat))+'</span></div>'
-      +'<pre class="cg-pre">'+escHtml(text)+'</pre></div>';
+    const role=roleOf(g.cat);
+    return '<div class="cg-run" style="--c:'+c.color+';--c-dim:'+c.dim+';background:'+tint(c.color,0.08)+'">'
+      +'<div class="cg-tagline">▍'+c.label+(role?'<span class="cg-role">'+escHtml(role)+'</span>':'')+'</div>'
+      +'<div class="cg-lines">'+escHtml(text)+'</div></div>';
   }).join('');
   const lg=document.getElementById('codeLegend');
   if(lg)lg.innerHTML=Object.keys(CGROUPS).map(k=>{
