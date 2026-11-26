@@ -74,6 +74,10 @@ select{cursor:pointer}
 .stage-top{display:flex;align-items:center;gap:10px}
 .stage-top h3{margin:0;font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.08em;color:#e6edf4}
 .layout-chips{display:flex;gap:8px;margin-left:auto}
+.stage-top .seg{display:flex;gap:0;border:1px solid #26303f;border-radius:7px;overflow:hidden}
+.stage-top .seg button{background:transparent;border:0;color:var(--txt-dim);font-family:var(--mono);
+  font-size:10.5px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+.stage-top .seg button.on{background:rgba(77,208,225,.14);color:var(--cyan)}
 .lchip{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:8px;font-family:var(--mono);
   font-size:11px;border:1px solid #26303f;background:#0c1017;color:var(--txt-dim)}
 .lchip .dot{width:8px;height:8px;border-radius:50%;background:#33404f}
@@ -97,6 +101,13 @@ select{cursor:pointer}
 .dark-bg .plot-title{color:#eee}
 .plot-frame{position:absolute;inset:0;border:1px solid rgba(0,0,0,.35);pointer-events:none}
 .dark-bg .plot-frame{border-color:rgba(255,255,255,.3)}
+/* curve (data-points) view */
+#curveView{z-index:3;background:#fff}
+.dark-bg #curveView{background:#000}
+#curveCanvas{display:block;width:100%;height:100%}
+#curveTitle{left:50%;transform:translateX(-50%);text-align:center;max-width:70%}
+.curve-src{position:absolute;right:14px;bottom:11px;font-family:var(--mono);font-size:10.5px;color:#555}
+.dark-bg .curve-src{color:#aab}
 .triad{position:absolute;left:11px;top:10px;width:44px;height:44px;pointer-events:none}
 .triad svg{width:100%;height:100%}
 .margin-guide{position:absolute;pointer-events:none}
@@ -141,7 +152,11 @@ select{cursor:pointer}
     <!-- CENTER PREVIEW -->
     <section class="stage">
       <div class="stage-top">
-        <h3>出图布局预览</h3>
+        <h3 id="stageTitle">出图布局预览</h3>
+        <div class="seg" id="outTypeSeg">
+          <button id="segImg" class="on">出图</button>
+          <button id="segData">数据点 + 曲线</button>
+        </div>
         <div class="layout-chips">
           <div class="lchip" id="chipOccl"><span class="dot"></span>不遮挡</div>
           <div class="lchip" id="chipFull"><span class="dot"></span>不满铺</div>
@@ -151,6 +166,11 @@ select{cursor:pointer}
       <div class="plot-wrap">
         <div class="plot-area" id="plotArea">
           <canvas id="glcanvas"></canvas>
+          <div id="curveView" style="display:none;position:absolute;inset:0;">
+            <div id="curveTitle" class="plot-title" style="text-align:center;"></div>
+            <canvas id="curveCanvas"></canvas>
+            <div id="curveSrc" class="curve-src"></div>
+          </div>
           <div class="legend-col" id="legendCol">
             <div class="lg-title" id="lgTitle">SCALAR FIELD</div>
             <canvas id="legendGrad" width="20" height="200"></canvas>
@@ -210,6 +230,11 @@ const D = {
   // layout / legend
   legend:true, legendPos:"RIGHT",       // RIGHT | BOTTOM
   minmax:true, frame:true, title:true, triad:false, bgColor:'#ffffff',
+  // output type: "IMG" = contour plot block, "DATA" = data points + curve
+  outType:"IMG",
+  // curve data: null = schematic (same fake field as the 3D preview);
+  // array of {d,x,y,z,v} = uploaded APDL CSV (measured values)
+  curveData:null,
   section:false,                       // mid-Y section (x-z)
   // output
   result:"S,EQV", item:"S", comp:"EQV",
@@ -279,6 +304,137 @@ function fieldVal(x,y,z){
   const blob=Math.exp(-r2/(0.9*0.9));
   const depth=Math.pow(Math.max(0,z/D.buildH),1.8);
   return blob*depth;
+}
+
+/* ---------- path sampling (drives the data-points / curve view) ---------- */
+function pathSamples(n){
+  // n points on the configured extraction path, valued with the same schematic
+  // field as the 3D preview. d = arc length from the path start.
+  n=Math.max(2,n);
+  const [ax,ay,az]=D.p0, [bx,by,bz]=D.p1;
+  const len=Math.hypot(bx-ax,by-ay,bz-az)||1;
+  const out=[];
+  for(let i=0;i<n;i++){
+    const t=i/(n-1), x=ax+(bx-ax)*t, y=ay+(by-ay)*t, z=az+(bz-az)*t;
+    out.push({d:t*len,x,y,z,v:fieldVal(x,y,z)});
+  }
+  return out;
+}
+
+/* ---------- parse an APDL extraction CSV ("x,y,z,value") ---------- */
+function parseExtractCsv(text){
+  const rows=[];
+  for(const raw of String(text).split(/\r?\n/)){
+    const line=raw.trim();
+    if(!line) continue;
+    const p=line.split(/[,\t;]/).map(s=>parseFloat(s.trim()));
+    // only rows with 4+ numeric fields survive: this skips ANSYS titles,
+    // banner lines and the header row of the CSV.
+    if(p.length<4||p.some(v=>isNaN(v))) continue;
+    rows.push({d:0,x:p[0],y:p[1],z:p[2],v:p[3]});
+  }
+  let d=0;
+  for(let i=0;i<rows.length;i++){
+    if(i){const a=rows[i-1],b=rows[i]; d+=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
+    rows[i].d=d;
+  }
+  return rows;
+}
+
+/* ---------- curve (data-points) view ---------- */
+function curvePoints(){return (D.curveData&&D.curveData.length)?D.curveData:pathSamples(D.npts);}
+function niceTicks(lo,hi,n){
+  const span=(hi-lo)||1;
+  const step0=span/n;
+  const mag=Math.pow(10,Math.floor(Math.log10(step0)));
+  const norm=step0/mag;
+  const step=(norm>=5?5:norm>=2?2:1)*mag;
+  const out=[];
+  for(let v=Math.ceil(lo/step)*step; v<=hi+step*1e-6; v+=step) out.push(v);
+  return out;
+}
+function fmtNum(v){return Math.abs(v)>=1e4||Math.abs(v)<1e-3&&v!==0?v.toExponential(2):(+v.toFixed(3)).toString();}
+function drawCurve(){
+  if(D.outType!=="DATA") return;
+  const cv=document.getElementById('curveCanvas');
+  const host=cv.parentElement, g=cv.getContext('2d');
+  const W=Math.max(320,host.clientWidth), H=Math.max(240,host.clientHeight);
+  const dpr=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,W,H);
+  const dark=isDarkBg();
+  const ax=dark?'#8fa3b8':'#5a6b7d', bg=dark?'#000':'#fff', txt=dark?'#c8d4e2':'#2b3a48';
+  const pts=curvePoints();
+  document.getElementById('curveTitle').textContent=(D.item+" "+D.comp).trim()+" vs 路径长度 ["+result().unit+"]";
+  // ranges
+  const ds=pts.map(p=>p.d), vs=pts.map(p=>p.v);
+  let x0=Math.min.apply(null,ds), x1=Math.max.apply(null,ds);
+  let y0=Math.min.apply(null,vs), y1=Math.max.apply(null,vs);
+  const ypad=(y1-y0)*0.08||Math.abs(y1)*0.08||1; y0-=ypad; y1+=ypad;
+  if(x1===x0) x1=x0+1;
+  const pad={l:62,r:16,t:30,b:42};
+  const iw=W-pad.l-pad.r, ih=H-pad.t-pad.b;
+  const X=d=>pad.l+(d-x0)/(x1-x0)*iw;
+  const Y=v=>pad.t+(y1-v)/(y1-y0)*ih;
+  // grid + axes
+  g.lineWidth=1; g.font='10.5px ui-monospace,Consolas,monospace';
+  g.strokeStyle=dark?'rgba(255,255,255,.14)':'rgba(0,0,0,.10)'; g.fillStyle=txt;
+  for(const v of niceTicks(y0,y1,5)){
+    const y=Y(v); g.beginPath(); g.moveTo(pad.l,y); g.lineTo(W-pad.r,y); g.stroke();
+    g.textAlign='right'; g.textBaseline='middle'; g.fillText(fmtNum(v),pad.l-8,y);
+  }
+  for(const v of niceTicks(x0,x1,6)){
+    const x=X(v); g.beginPath(); g.moveTo(x,pad.t); g.lineTo(x,H-pad.b); g.stroke();
+    g.textAlign='center'; g.textBaseline='top'; g.fillText(fmtNum(v),x,H-pad.b+7);
+  }
+  g.strokeStyle=dark?'#8fa3b8':'#33414f';
+  g.beginPath(); g.moveTo(pad.l,pad.t); g.lineTo(pad.l,H-pad.b); g.lineTo(W-pad.r,H-pad.b); g.stroke();
+  g.textAlign='center'; g.textBaseline='top'; g.fillStyle=txt;
+  g.fillText('路径长度 [mm]',pad.l+iw/2,H-pad.b+22);
+  g.save(); g.translate(13,pad.t+ih/2); g.rotate(-Math.PI/2); g.textBaseline='middle';
+  g.fillText('值 ['+result().unit+']',0,0); g.restore();
+  // curve: colour the line by value (jet), like ANSYS
+  for(let i=1;i<pts.length;i++){
+    const a=pts[i-1], b=pts[i], t=(b.v-y0)/(y1-y0), c=jet(t);
+    g.strokeStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;
+    g.lineWidth=2.2; g.beginPath(); g.moveTo(X(a.d),Y(a.v)); g.lineTo(X(b.d),Y(b.v)); g.stroke();
+  }
+  // data points
+  g.lineWidth=1.2;
+  pts.forEach(p=>{
+    const t=(p.v-y0)/(y1-y0), c=jet(t);
+    g.fillStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;
+    g.beginPath(); g.arc(X(p.d),Y(p.v),2.6,0,6.2832); g.fill();
+    g.strokeStyle=dark?'rgba(0,0,0,.6)':'rgba(255,255,255,.85)'; g.stroke();
+  });
+  // min / max markers
+  const vmin=pts.reduce((a,b)=>b.v<a.v?b:a), vmax=pts.reduce((a,b)=>b.v>a.v?b:a);
+  [[vmin,'MIN'],[vmax,'MAX']].forEach(([p,tag])=>{
+    g.fillStyle=dark?'#ff8a8a':'#a33'; g.textAlign='left'; g.textBaseline='bottom';
+    g.font='bold 10.5px ui-monospace,Consolas,monospace';
+    const lx=Math.min(X(p.d)+6, W-pad.r-96);
+    g.fillText(`${tag} ${fmtNum(p.v)}  @${fmtNum(p.d)}`,lx,Y(p.v)-4);
+  });
+  // data source badge
+  document.getElementById('curveSrc').textContent=(D.curveData&&D.curveData.length)
+    ? `实测 CSV · ${D.curveData.length} 点`
+    : `示意场 · 与 3D 预览同一假想场 · ${pts.length} 点（上传 APDL 导出的 CSV 换实测值）`;
+}
+function applyOutType(){
+  const data=D.outType==="DATA";
+  document.getElementById('segImg').classList.toggle('on',!data);
+  document.getElementById('segData').classList.toggle('on',data);
+  document.getElementById('curveView').style.display=data?'block':'none';
+  document.getElementById('glcanvas').style.display=data?'none':'block';
+  document.getElementById('stageTitle').textContent=data?'数据点 + 曲线预览':'出图布局预览';
+  // contour-only furniture is meaningless on a curve
+  ['legendCol','plotFrame','setBadge'].forEach(id=>document.getElementById(id).style.display=data?'none':'');
+  ['chipOccl','chipFull','chipCen'].forEach(id=>document.getElementById(id).style.display=data?'none':'flex');
+  // switch the exported command block
+  SEGS.forEach(x=>document.getElementById(x).classList.toggle('on', x===(data?'segExtract':'segPlot')));
+  updateCode();
+  drawCurve();
 }
 
 function buildGeometry(){
@@ -502,6 +658,18 @@ function genExtract(){
     L.push("*CFCLOS");
     L.push("PADELE,ALL");
     L.push("! -> "+D.exFile+".csv   (columns: x, y, z, value)");
+    L.push("");
+    L.push("! ====================================================================");
+    L.push("! the 1-D curve is drawn by the console from this CSV (or Excel / Python).");
+    L.push("! ANSYS 2022 R1 /POST1 has NO working 1-D value-vs-distance curve command:");
+    L.push("!   SCAT / PREDIR      -> not a recognized POST1 command");
+    L.push("!   PLPATH            -> accepted but writes an empty file");
+    L.push("!   PLNSOL            -> replots the whole model, not the path curve");
+    L.push("! To plot the extracted path inside ANSYS instead (colour contour, legend),");
+    L.push("! uncomment these three lines AFTER PADELE:");
+    L.push("!   /SHOW,"+D.exFile+"_path,PNG,,0        ! field 1 = filename, field 2 = format");
+    L.push("!   PLNSOL,ITEM,COMP");
+    L.push("! ====================================================================");
   } else {
     L.push("");
     L.push("! ---- selection ----");
@@ -710,6 +878,8 @@ function buildUI(){
   ]));
   e6.appendChild(row(`<label>选集（PRNSOL）自动用可靠分量：S→COMP 全部件 / U→SUM / TEMP→无分量</label>`));
   e6.appendChild(row(`<label>输出文件基名</label><input type="text" id="iExFile" value="${D.exFile}"></input>`));
+  e6.appendChild(row(`<label>实测曲线数据 CSV</label><input type="file" id="iExCsv" accept=".csv,.txt"></input>`));
+  e6.appendChild(row(`<label>上传 APDL 导出的 ${D.exFile}.csv 后，中央曲线预览换用实测值；<br>不上传则用与 3D 预览一致的示意场。</label>`));
 
   // 路径模式参数
   const pWrap=document.createElement('div');pWrap.id='exPathWrap';
@@ -737,6 +907,26 @@ function buildUI(){
   e6.appendChild(sWrap);
   panel.appendChild(s6);
   exToggle();
+
+  /* 输出类型: 出图 / 数据点+曲线 (top bar of the preview) */
+  document.getElementById('segImg').onclick=()=>{D.outType='IMG';applyOutType();};
+  document.getElementById('segData').onclick=()=>{D.outType='DATA';applyOutType();};
+}
+
+/* ---------- measured curve data (APDL-exported CSV) ---------- */
+function loadCurveCsv(text,name){
+  const rows=parseExtractCsv(text);
+  if(!rows.length){toast('CSV 中未找到 x,y,z,value 数据行');return;}
+  D.curveData=rows;
+  D.curveSrc=name||'uploaded.csv';
+  toast(`已载入 ${rows.length} 点实测数据`);
+  sync();
+}
+function readCsvFile(file){
+  if(!file) return;
+  const r=new FileReader();
+  r.onload=()=>loadCurveCsv(String(r.result),file.name);
+  r.readAsText(file);
 }
 
 /* ---------- wire inputs ---------- */
@@ -780,7 +970,7 @@ function syncInner(){
   D.zmin=parseFloat(document.getElementById('iZmin').value)||0;
   D.zmax=parseFloat(document.getElementById('iZmax').value)||1;
   D.selBy=document.getElementById('iSelBy').value;
-  buildGeometry(); render(); updateCode();
+  buildGeometry(); render(); updateCode(); drawCurve();
 }
 function updateCode(){
   const isPlot=document.getElementById('segPlot').classList.contains('on');
@@ -810,14 +1000,26 @@ document.getElementById('btnDl').onclick=()=>{
 };
 
 /* resize */
-window.addEventListener('resize',()=>{buildGeometry();render();});
+window.addEventListener('resize',()=>{buildGeometry();render();drawCurve();});
 
 /* init */
 buildUI();
+
+/* measured CSV: file input + drag & drop onto the preview */
+document.getElementById('iExCsv').addEventListener('change',e=>readCsvFile(e.target.files[0]));
+(function(){
+  const area=document.getElementById('plotArea');
+  area.addEventListener('dragover',e=>{e.preventDefault();area.style.outline='2px dashed rgba(77,208,225,.7)';});
+  area.addEventListener('dragleave',()=>{area.style.outline='';});
+  area.addEventListener('drop',e=>{e.preventDefault();area.style.outline='';
+    const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
+    if(f) readCsvFile(f);});
+})();
 ['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub','iShow','iGraphics',
   'iExItem','iExComp','iExFile','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy']
   .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
-buildGeometry();render();updateCode();
+buildGeometry();render();
+applyOutType();
 </script>
 </body>
 </html>
