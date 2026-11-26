@@ -268,6 +268,7 @@ const D = {
   // curve data: null = schematic (same fake field as the 3D preview);
   // array of {d,x,y,z,v} = uploaded APDL CSV (measured values)
   curveData:null,
+  curveXAxis:"D",                        // curve horizontal axis: D=path length | X | Y | Z
   section:false,                       // mid-Y section (x-z)
   // output
   result:"S,EQV", item:"S", comp:"EQV",
@@ -398,6 +399,11 @@ function niceTicks(lo,hi,n){
   return out;
 }
 function fmtNum(v){return Math.abs(v)>=1e4||Math.abs(v)<1e-3&&v!==0?v.toExponential(2):(+v.toFixed(3)).toString();}
+/* curve horizontal axis: D = path length, X/Y/Z = spatial coordinate */
+function curveAxis(){return D.curveXAxis||'D';}
+function xv(p){const k=curveAxis();return k==='X'?p.x:(k==='Y'?p.y:(k==='Z'?p.z:p.d));}
+function curveAxisName(){const k=curveAxis();return k==='X'?'X':(k==='Y'?'Y':(k==='Z'?'Z':'路径长度'));}
+function curveAxisLabel(){return curveAxisName()+' [mm]';}
 function drawCurve(){
   if(D.outType!=="DATA") return;
   const cv=document.getElementById('curveCanvas');
@@ -410,9 +416,9 @@ function drawCurve(){
   const dark=isDarkBg();
   const ax=dark?'#8fa3b8':'#5a6b7d', bg=dark?'#000':'#fff', txt=dark?'#c8d4e2':'#2b3a48';
   const pts=curvePoints();
-  document.getElementById('curveTitle').textContent=(D.item+" "+D.comp).trim()+" vs 路径长度 ["+result().unit+"]";
+  document.getElementById('curveTitle').textContent=(D.item+" "+D.comp).trim()+" vs "+curveAxisLabel();
   // ranges
-  const ds=pts.map(p=>p.d), vs=pts.map(p=>p.v);
+  const ds=pts.map(p=>xv(p)), vs=pts.map(p=>p.v);
   let x0=Math.min.apply(null,ds), x1=Math.max.apply(null,ds);
   let y0=Math.min.apply(null,vs), y1=Math.max.apply(null,vs);
   const ypad=(y1-y0)*0.08||Math.abs(y1)*0.08||1; y0-=ypad; y1+=ypad;
@@ -435,21 +441,21 @@ function drawCurve(){
   g.strokeStyle=dark?'#8fa3b8':'#33414f';
   g.beginPath(); g.moveTo(pad.l,pad.t); g.lineTo(pad.l,H-pad.b); g.lineTo(W-pad.r,H-pad.b); g.stroke();
   g.textAlign='center'; g.textBaseline='top'; g.fillStyle=txt;
-  g.fillText('路径长度 [mm]',pad.l+iw/2,H-pad.b+22);
+  g.fillText(curveAxisLabel(),pad.l+iw/2,H-pad.b+22);
   g.save(); g.translate(13,pad.t+ih/2); g.rotate(-Math.PI/2); g.textBaseline='middle';
   g.fillText('值 ['+result().unit+']',0,0); g.restore();
   // curve: colour the line by value (jet), like ANSYS
   for(let i=1;i<pts.length;i++){
     const a=pts[i-1], b=pts[i], t=(b.v-y0)/(y1-y0), c=jet(t);
     g.strokeStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;
-    g.lineWidth=2.2; g.beginPath(); g.moveTo(X(a.d),Y(a.v)); g.lineTo(X(b.d),Y(b.v)); g.stroke();
+    g.lineWidth=2.2; g.beginPath(); g.moveTo(X(xv(a)),Y(a.v)); g.lineTo(X(xv(b)),Y(b.v)); g.stroke();
   }
   // data points
   g.lineWidth=1.2;
   pts.forEach(p=>{
     const t=(p.v-y0)/(y1-y0), c=jet(t);
     g.fillStyle=`rgb(${c[0]*255|0},${c[1]*255|0},${c[2]*255|0})`;
-    g.beginPath(); g.arc(X(p.d),Y(p.v),2.6,0,6.2832); g.fill();
+    g.beginPath(); g.arc(X(xv(p)),Y(p.v),2.6,0,6.2832); g.fill();
     g.strokeStyle=dark?'rgba(0,0,0,.6)':'rgba(255,255,255,.85)'; g.stroke();
   });
   // min / max markers
@@ -457,8 +463,8 @@ function drawCurve(){
   [[vmin,'MIN'],[vmax,'MAX']].forEach(([p,tag])=>{
     g.fillStyle=dark?'#ff8a8a':'#a33'; g.textAlign='left'; g.textBaseline='bottom';
     g.font='bold 10.5px ui-monospace,Consolas,monospace';
-    const lx=Math.min(X(p.d)+6, W-pad.r-96);
-    g.fillText(`${tag} ${fmtNum(p.v)}  @${fmtNum(p.d)}`,lx,Y(p.v)-4);
+    const lx=Math.min(X(xv(p))+6, W-pad.r-96);
+    g.fillText(`${tag} ${fmtNum(p.v)}  @${fmtNum(xv(p))}`,lx,Y(p.v)-4);
   });
   // data source badge
   document.getElementById('curveSrc').textContent=(D.curveData&&D.curveData.length)
@@ -985,6 +991,14 @@ function buildUI(){
   e6.appendChild(row(`<label>输出文件基名</label><input type="text" id="iExFile" value="${D.exFile}"></input>`));
   e6.appendChild(row(`<label>实测曲线数据 CSV</label><input type="file" id="iExCsv" accept=".csv,.txt"></input>`));
   e6.appendChild(row(`<label>上传 APDL 导出的 ${D.exFile}.csv 后，中央曲线预览换用实测值；<br>不上传则用与 3D 预览一致的示意场。</label>`));
+  // 曲线横轴: 路径长度 / X / Y / Z
+  const axRow=chipRow('曲线横轴',[
+    {label:"路径长度",v:"D",on:D.curveXAxis==="D"},{label:"X",v:"X",on:D.curveXAxis==="X"},
+    {label:"Y",v:"Y",on:D.curveXAxis==="Y"},{label:"Z",v:"Z",on:D.curveXAxis==="Z"}
+  ],'axisChips');
+  axRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.curveXAxis=c.dataset.v;
+    axRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  e6.appendChild(axRow);
 
   // 路径模式参数
   const pWrap=document.createElement('div');pWrap.id='exPathWrap';
