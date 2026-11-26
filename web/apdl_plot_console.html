@@ -249,6 +249,7 @@ const D = {
   gfile:1600, efacet:4, hiddentype:0,  // 0 = default, 4 = precise
   showFormat:"PNG", graphics:"POWER",
   ang:1, auto:1, wins:1,              // /ANG / /AUTO / /PLOPTS,WINS
+  bdCount:0, bdLive:0,                // birth-death: 0=off, 1=echo LIVE/DEAD count / keep alive only
   // ---- 数据提取 ----
   exMode:"PATH", selType:0, selBy:"LOCZ",
   exItem:"S", exComp:"EQV", exFile:"path_result",
@@ -632,7 +633,21 @@ function genSetup(plotOnly){
   L.push("/DIST,1,"+D.dist.toFixed(2)+",1");
   const r=result();
   L.push("/TITLE,"+(D.title||r.title));
+  if(D.bdCount){
+    L.push("! ---- birth-death element count at the current SET ----");
+    L.push("! (the *GET values are echoed as '*GET NLIVE FROM ELEM ... VALUE=' in the .out)");
+    L.push("ESEL,S,LIVE");
+    L.push("*GET,NLIVE,ELEM,0,COUNT");
+    L.push("ESEL,INVE");
+    L.push("*GET,NDEAD,ELEM,0,COUNT");
+    L.push("ESEL,ALL");
+  }
+  if(D.bdLive){
+    L.push("! ---- birth-death: plot only the alive (born) elements ----");
+    L.push("ESEL,S,LIVE");
+  }
   L.push("PLNSOL,"+r.item+(r.comp?(","+r.comp):""));
+  if(D.bdLive) L.push("ALLSEL");
   if(D.section){L.push("");L.push("! reset section state");L.push("/TYPE,1,BASIC");L.push("/CPLANE,0");}
   return L.join("\n");
 }
@@ -681,8 +696,10 @@ function genExtract(){
     L.push("!   PLPATH            -> accepted but writes an empty file");
     L.push("!   PLNSOL            -> replots the whole model, not the path curve");
     L.push("! To plot the extracted path inside ANSYS instead (colour contour, legend),");
-    L.push("! uncomment these three lines AFTER PADELE:");
-    L.push("!   /SHOW,"+D.exFile+"_path,PNG,,0        ! field 1 = filename, field 2 = format");
+    L.push("! uncomment these two lines AFTER PADELE. NOTE: /SHOW with a custom filename");
+    L.push("! yields an ANSYS ENI file, NOT a real PNG (measured on 2022 R1) - the output");
+    L.push("! is auto-named fileNNN.png:");
+    L.push("!   /SHOW,PNG,,0");
     L.push("!   PLNSOL,ITEM,COMP");
     L.push("! ====================================================================");
   } else {
@@ -693,6 +710,12 @@ function genExtract(){
       L.push(((D.selType===1)?"ESEL,S,LOC,Z":"NSEL,S,LOC,Z")+","+fmt(D.zmin)+","+fmt(D.zmax));
     } else if(D.selBy==="NEXT"){ L.push((D.selType===1)?"ESEL,R,EXT":"NSEL,R,EXT"); }
     else { L.push("! (current selection kept)"); }
+    if(D.bdLive){
+      L.push("");
+      L.push("! ---- birth-death: keep only the alive (born) part ----");
+      if(D.selType===1){ L.push("ESEL,R,LIVE"); }
+      else { L.push("ESEL,S,LIVE"); L.push("NSLE,R"); L.push("ESEL,ALL"); }
+    }
     L.push("");
     L.push("! ---- keep the branch OUTSIDE the /OUTPUT window: ----");
     L.push("! ANSYS batch-echoes *IF/*ELSE text into the current output file,");
@@ -862,6 +885,19 @@ function buildUI(){
   jwrap.innerHTML=`<input type="text" id="iJob" value="jobname" placeholder="jobname">
     <select id="iFileType"><option value="rst" selected>rst 结构</option><option value="rth">rth 热学</option></select>`;
   jrow.appendChild(jwrap);o.appendChild(jrow);
+  // ---- birth-death (生死单元): applies to both the plot block and the extraction block ----
+  const bdCnt=chipRow('生死单元 计数',[
+    {label:"关",v:0,on:true},{label:"开 (LIVE/DEAD)",v:1,on:false}
+  ],'bdCntChips');
+  bdCnt.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.bdCount=+c.dataset.v;
+    bdCnt.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  po(bdCnt);
+  const bdLive=chipRow('生死单元 仅活单元',[
+    {label:"全部",v:0,on:true},{label:"只画/只取 活单元",v:1,on:false}
+  ],'bdLiveChips');
+  bdLive.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.bdLive=+c.dataset.v;
+    bdLive.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  o.appendChild(bdLive);
   po(numInput('分辨率 /GFILE','iGfile',D.gfile,200));
   po(numInput('曲面细分 /EFACET','iEfacet',D.efacet,1));
   const ht=chipRow('消隐线',[{label:"默认(z-buffer)",v:0,on:true},{label:"精确 /TYPE,4",v:4,on:false}],'htChips');
