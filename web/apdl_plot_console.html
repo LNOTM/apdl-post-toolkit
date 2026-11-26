@@ -69,6 +69,16 @@ select{cursor:pointer}
   border-color:rgba(217,130,15,.5);box-shadow:0 0 0 1px rgba(217,130,15,.12) inset}
 .chip.on.cyan{background:linear-gradient(180deg,rgba(13,147,173,.16),rgba(13,147,173,.06));color:var(--cyan);
   border-color:rgba(13,147,173,.45)}
+/* left-panel mode switch (出图 / 数据) */
+.mode-switch{display:flex;align-items:center;gap:9px;margin-bottom:14px}
+.mode-switch .ms-label{font-family:var(--disp);font-size:11.5px;letter-spacing:.1em;color:var(--txt-dim);
+  text-transform:uppercase}
+.ms-track{display:flex;border:1px solid #cfd8e3;border-radius:18px;overflow:hidden;background:#fff}
+.ms-track button{border:0;background:transparent;font-family:var(--mono);font-size:11.5px;padding:6px 16px;
+  cursor:pointer;color:var(--txt-dim);transition:.15s}
+.ms-track button:hover{color:var(--txt)}
+.ms-track button.on{background:linear-gradient(180deg,rgba(217,130,15,.22),rgba(226,105,31,.1));color:var(--amber);
+  font-weight:600}
 /* center: preview */
 .stage{flex:1;display:flex;flex-direction:column;min-width:0;padding:16px 18px;gap:12px}
 .stage-top{display:flex;align-items:center;gap:10px}
@@ -153,10 +163,6 @@ select{cursor:pointer}
     <section class="stage">
       <div class="stage-top">
         <h3 id="stageTitle">出图布局预览</h3>
-        <div class="seg" id="outTypeSeg">
-          <button id="segImg" class="on">出图</button>
-          <button id="segData">数据点 + 曲线</button>
-        </div>
         <div class="layout-chips">
           <div class="lchip" id="chipOccl"><span class="dot"></span>不遮挡</div>
           <div class="lchip" id="chipFull"><span class="dot"></span>不满铺</div>
@@ -423,14 +429,23 @@ function drawCurve(){
 }
 function applyOutType(){
   const data=D.outType==="DATA";
-  document.getElementById('segImg').classList.toggle('on',!data);
-  document.getElementById('segData').classList.toggle('on',data);
+  document.getElementById('msImg').classList.toggle('on',!data);
+  document.getElementById('msData').classList.toggle('on',data);
   document.getElementById('curveView').style.display=data?'block':'none';
   document.getElementById('glcanvas').style.display=data?'none':'block';
   document.getElementById('stageTitle').textContent=data?'数据点 + 曲线预览':'出图布局预览';
   // contour-only furniture is meaningless on a curve
   ['legendCol','plotFrame','setBadge'].forEach(id=>document.getElementById(id).style.display=data?'none':'');
   ['chipOccl','chipFull','chipCen'].forEach(id=>document.getElementById(id).style.display=data?'none':'flex');
+  // hide the panel sections the current mode does not use, so the left list
+  // stays short. Section ids sit on the .body div, so hide the whole .sec.
+  const hideBody={'b-geo':data,'b-view':data,'b-leg':data,'b-adv':data,'b-ext':!data};
+  for(const id in hideBody){
+    const body=document.getElementById(id);
+    if(body) body.parentElement.style.display=hideBody[id]?'none':'';
+  }
+  // inside 04 keep only what the extraction block needs (结果阶段 + 结果文件)
+  document.querySelectorAll('#b-out [data-plotonly]').forEach(el=>{el.style.display=data?'none':'';});
   // switch the exported command block
   SEGS.forEach(x=>document.getElementById(x).classList.toggle('on', x===(data?'segExtract':'segPlot')));
   updateCode();
@@ -744,6 +759,18 @@ function selectRow(label,id,opts){
 const panel=document.getElementById('panel');
 function buildUI(){
   panel.innerHTML='';
+  /* 00. 输出类型开关: 出图 <-> 数据. Placed at the top of the panel so the
+       unrelated sections can be hidden, keeping the list short. */
+  const sw=document.createElement('div'); sw.className='mode-switch';
+  sw.innerHTML=`<span class="ms-label">输出</span>
+    <div class="ms-track">
+      <button id="msImg" class="on">出图</button>
+      <button id="msData">数据</button>
+    </div>`;
+  sw.querySelector('#msImg').onclick=()=>{D.outType='IMG';applyOutType();};
+  sw.querySelector('#msData').onclick=()=>{D.outType='DATA';applyOutType();};
+  panel.appendChild(sw);
+
   /* 1. 模型几何 */
   const s1=sec('b-geo','01','模型几何 (mm)');
   const g=s1.querySelector('.body'); g.className='body grid2';
@@ -813,9 +840,11 @@ function buildUI(){
   /* 4. 输出结果 */
   const s4=sec('b-out','04','输出结果 / 设备');
   const o=s4.querySelector('.body');
+  // rows that only matter for contour plots: hidden when the mode switch says 数据
+  const po=el=>{el.setAttribute('data-plotonly','1');o.appendChild(el);return el;};
   const sel=document.createElement('select');sel.id='iResult';
   RESULTS.forEach((r,i)=>sel.appendChild(new Option(r.label,String(i))));sel.selectedIndex=0;
-  const rsel=row(`<label>结果分量 PLNSOL</label>`);rsel.appendChild(sel);o.appendChild(rsel);
+  const rsel=row(`<label>结果分量 PLNSOL</label>`);rsel.appendChild(sel);po(rsel);
   // ---- 结果阶段 (分步 / 分时) ----
   const stRow=chipRow('结果阶段 SET',[
     {label:"最后一步 (LAST)",v:"LAST",on:true},{label:"第一步 (ON)",v:"ON",on:false},{label:"指定步-子步",v:"STEP",on:false}
@@ -833,13 +862,13 @@ function buildUI(){
   jwrap.innerHTML=`<input type="text" id="iJob" value="jobname" placeholder="jobname">
     <select id="iFileType"><option value="rst" selected>rst 结构</option><option value="rth">rth 热学</option></select>`;
   jrow.appendChild(jwrap);o.appendChild(jrow);
-  o.appendChild(numInput('分辨率 /GFILE','iGfile',D.gfile,200));
-  o.appendChild(numInput('曲面细分 /EFACET','iEfacet',D.efacet,1));
+  po(numInput('分辨率 /GFILE','iGfile',D.gfile,200));
+  po(numInput('曲面细分 /EFACET','iEfacet',D.efacet,1));
   const ht=chipRow('消隐线',[{label:"默认(z-buffer)",v:0,on:true},{label:"精确 /TYPE,4",v:4,on:false}],'htChips');
   ht.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.hiddentype=+c.dataset.v;
     ht.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
-  o.appendChild(ht);
-  o.appendChild(row(`<label>图标题 /TITLE</label><input type="text" id="iTitle" value="" placeholder="留空=自动"></input>`));
+  po(ht);
+  po(row(`<label>图标题 /TITLE</label><input type="text" id="iTitle" value="" placeholder="留空=自动"></input>`));
   panel.appendChild(s4);
 
   /* 5. 图形输出 / 高级 */
@@ -910,10 +939,6 @@ function buildUI(){
   e6.appendChild(sWrap);
   panel.appendChild(s6);
   exToggle();
-
-  /* 输出类型: 出图 / 数据点+曲线 (top bar of the preview) */
-  document.getElementById('segImg').onclick=()=>{D.outType='IMG';applyOutType();};
-  document.getElementById('segData').onclick=()=>{D.outType='DATA';applyOutType();};
 }
 
 /* ---------- measured curve data (APDL-exported CSV) ---------- */
