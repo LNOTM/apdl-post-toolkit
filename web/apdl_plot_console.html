@@ -114,9 +114,23 @@ select{cursor:pointer}
 /* curve (data-points) view */
 #curveView{z-index:3;background:#fff}
 .dark-bg #curveView{background:#000}
+/* data-mode CSV upload affordance (drop pill on the curve) */
+.curve-drop{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:6;
+  display:flex;align-items:center;gap:8px;padding:7px 15px;border:1.5px dashed #9fb3c8;border-radius:11px;
+  background:rgba(255,255,255,.93);color:#5a6b7c;font:11.5px/1 var(--sans);cursor:pointer;
+  transition:border-color .15s,color .15s;user-select:none;white-space:nowrap;box-shadow:0 3px 14px rgba(30,50,70,.12)}
+.curve-drop:hover{border-color:var(--cyan);color:var(--cyan)}
+.curve-drop b{color:var(--amber);font-weight:600}
+.dark-bg .curve-drop{background:rgba(10,14,21,.82);color:#aeb9c6;border-color:#3a4a61}
+.dark-bg .curve-drop b{color:var(--amber)}
+/* strong drag-over highlight */
+.plot-area.dragover{outline:3px dashed var(--cyan);outline-offset:-5px}
+.plot-area.dragover::after{content:"松开以载入实测数据";position:absolute;inset:0;display:grid;place-items:center;
+  background:rgba(13,147,173,.14);color:var(--cyan);font:600 15px var(--sans);z-index:7;pointer-events:none}
+.dark-bg.plot-area.dragover::after{background:rgba(13,147,173,.3);color:#9fe6f2}
 #curveCanvas{display:block;width:100%;height:100%}
 #curveTitle{left:50%;transform:translateX(-50%);text-align:center;max-width:70%}
-.curve-src{position:absolute;right:14px;bottom:11px;font-family:var(--mono);font-size:10.5px;color:#555}
+.curve-src{position:absolute;left:14px;top:12px;font-family:var(--mono);font-size:10.5px;color:#555}
 .dark-bg .curve-src{color:#aab}
 .triad{position:absolute;left:11px;top:10px;width:44px;height:44px;pointer-events:none}
 .triad svg{width:100%;height:100%}
@@ -176,6 +190,7 @@ select{cursor:pointer}
             <div id="curveTitle" class="plot-title" style="text-align:center;"></div>
             <canvas id="curveCanvas"></canvas>
             <div id="curveSrc" class="curve-src"></div>
+            <div id="curveDrop" class="curve-drop" title="点击选择文件，或把 APDL 导出的 CSV 拖到这里">⬇ 拖入实测 CSV 或 <b>点击选择</b></div>
           </div>
           <div class="legend-col" id="legendCol">
             <div class="lg-title" id="lgTitle">SCALAR FIELD</div>
@@ -1079,15 +1094,26 @@ window.addEventListener('resize',()=>{buildGeometry();render();drawCurve();});
 /* init */
 buildUI();
 
-/* measured CSV: file input + drag & drop onto the preview */
+/* measured CSV: file input + drag & drop / click onto the curve preview */
 document.getElementById('iExCsv').addEventListener('change',e=>readCsvFile(e.target.files[0]));
 (function(){
   const area=document.getElementById('plotArea');
-  area.addEventListener('dragover',e=>{e.preventDefault();area.style.outline='2px dashed rgba(77,208,225,.7)';});
-  area.addEventListener('dragleave',()=>{area.style.outline='';});
-  area.addEventListener('drop',e=>{e.preventDefault();area.style.outline='';
+  // click the pill -> open the file picker (only meaningful in data mode)
+  document.getElementById('curveDrop').addEventListener('click',()=>{if(D.outType==='DATA')document.getElementById('iExCsv').click();});
+  // drag & drop: highlight + accept only in data mode
+  area.addEventListener('dragover',e=>{
+    if(D.outType!=='DATA')return;
+    e.preventDefault();
+    area.classList.add('dragover');
+  });
+  area.addEventListener('dragleave',()=>area.classList.remove('dragover'));
+  area.addEventListener('drop',e=>{
+    area.classList.remove('dragover');
+    if(D.outType!=='DATA')return;
+    e.preventDefault();
     const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-    if(f) readCsvFile(f);});
+    if(f) readCsvFile(f);
+  });
 })();
 ['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub','iShow','iGraphics',
   'iExItem','iExComp','iExFile','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy']
