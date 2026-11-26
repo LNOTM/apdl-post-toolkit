@@ -243,12 +243,12 @@ select{cursor:pointer}
    APDL Plot Console
    Interactive configurator: adjust view/layout/legend/result settings,
    get a live 3D preview of the ANSYS contour-plot layout, and export the
-   matching APDL command block. Model geometry defaults from SLM_params.inp
-   (SUB_W/D/H, BUILD_W/D/H, Z_TOP -> XC/YC/ZPLOT).
+   matching APDL command block. Model geometry defaults are the
+   SUB_* / BUILD_* / Z_TOP parameters below (XC/YC are derived).
    ========================================================================= */
 "use strict";
 
-/* ---------- defaults from SLM_params.inp (F:\APDL_laser\macros\SLM_params.inp) ---------- */
+/* ---------- model geometry defaults (edit to match your own model) ---------- */
 const D = {
   subW:4.0, subD:4.0, subH:1.0,          // substrate footprint X/Y, thickness
   buildW:3.0, buildD:3.0, buildH:3.0,    // build footprint, height (Z_TOP)
