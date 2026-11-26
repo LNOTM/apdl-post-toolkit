@@ -15,7 +15,7 @@
 | **数据表格保存** | 上述两个宏 | 输出 CSV / 文本表（`*CFOPEN`/`*VWRITE`、`/OUTPUT`） |
 | **多种云图输出** | `macros/multi_plot.mac` | 一次批量输出 SEQV/SX/SY/SZ/USUM/UZ/TEMP 共 7 张 PNG |
 | **云图细节设置** | `macros/plotfmt.mac` | 布局宏：**不遮挡**（图例右置不压模型）、**不满铺**（留白边距）、**居中**（质心对中） |
-| **云图细节设置** | `web/apdl_plot_console.html` | 网页配置台：实时 3D 预览 + 三约束自动校验 + 导出 APDL 命令 |
+| **云图细节设置** | `web/apdl_plot_console.html` | 网页配置台：实时 3D 预览 + 三约束自动校验 + 结果阶段/分量/背板选色/输出格式等全套参数，实时导出 APDL 命令 |
 
 三条云图布局硬性约束（由 `plotfmt.mac` 与网页控制台保证）：
 

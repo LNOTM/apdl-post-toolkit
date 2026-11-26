@@ -217,6 +217,8 @@ const D = {
   setMode:"LAST",                 // 结果阶段: LAST(最后步) | ON(第一步) | STEP(指定步-子步)
   setStep:1, setSub:0,            //  STEP 模式下: SET,ON,<step>,<sub>
   gfile:1600, efacet:4, hiddentype:0,  // 0 = default, 4 = precise
+  showFormat:"PNG", graphics:"POWER",
+  ang:1, auto:1, wins:1,              // /ANG / /AUTO / /PLOPTS,WINS
   job:"jobname", file:"rst",
   title:"",
 };
@@ -411,9 +413,10 @@ function genSetup(plotOnly){
   // 结果阶段 (结果步 / 子步): LAST = 最后一步, ON = 第一步, STEP = 指定步-子步
   L.push(setModeText());
   if(!plotOnly){
-    L.push("/SHOW,PNG,,0");
+    if(D.showFormat==="PDF"){ L.push("/SHOW,PDF,,1"); }
+    else { L.push("/SHOW,PNG,,0"); }
     L.push("/GFILE,"+D.gfile);
-    L.push("/GRAPHICS,POWER");
+    L.push("/GRAPHICS,"+D.graphics);
     L.push("/EFACET,"+D.efacet);
     if(D.hiddentype) L.push("/TYPE,1,"+D.hiddentype);
     {const[r,g,b]=hexToRgb(D.bgColor);
@@ -421,7 +424,7 @@ function genSetup(plotOnly){
      if(isDarkBg()){ L.push("/RGB,INDEX, 60, 60, 60,13"); L.push("/RGB,INDEX, 80, 80, 80,14"); L.push("/RGB,INDEX,100,100,100,15"); }
      else          { L.push("/RGB,INDEX, 80, 80, 80,13"); L.push("/RGB,INDEX, 60, 60, 60,14"); L.push("/RGB,INDEX,  0,  0,  0,15"); }}
     L.push("/PLOPTS,INFO,"+(D.legend?3:0));
-    L.push("/PLOPTS,WINS,ON");
+    L.push("/PLOPTS,WINS,"+(D.wins?"ON":"OFF"));
     // legend position: LEG1 = on/off, LEG2/LEG3 = placement
     if(!D.legend||D.legendPos==="OFF"){ L.push("/PLOPTS,LEG1,0"); L.push("/PLOPTS,LEG2,0"); L.push("/PLOPTS,LEG3,0"); }
     else if(D.legendPos==="B"){ L.push("/PLOPTS,LEG1,1"); L.push("/PLOPTS,LEG2,1"); L.push("/PLOPTS,LEG3,1"); }
@@ -443,10 +446,10 @@ function genSetup(plotOnly){
     L.push("/VIEW,1,"+fmt(D.vx)+","+fmt(D.vy)+","+fmt(D.vz));
   }
   L.push("/VUP,1,"+D.up);
-  L.push("/ANG,1");
+  L.push("/ANG,"+(D.ang?1:0));
   const fz=(D.focusZ==null)?(D.partOnly?D.buildH/2:(D.buildH-D.subH)/2):D.focusZ;
   L.push("/FOCUS,1,"+fmt(D.XC)+","+fmt(D.YC)+","+fmt(fz));
-  L.push("/AUTO,1");
+  L.push("/AUTO,"+(D.auto?1:0));
   L.push("/DIST,1,"+D.dist.toFixed(2)+",1");
   const r=result();
   L.push("/TITLE,"+(D.title||r.title));
@@ -602,6 +605,25 @@ function buildUI(){
   o.appendChild(ht);
   o.appendChild(row(`<label>图标题 /TITLE</label><input type="text" id="iTitle" value="" placeholder="留空=自动"></input>`));
   panel.appendChild(s4);
+
+  /* 5. 图形输出 / 高级 */
+  const s5=sec('b-adv','05','图形输出 / 高级');
+  const a=s5.querySelector('.body');
+  a.appendChild(selectRow('输出格式 /SHOW','iShow',[['PNG','PNG 位图'],['PDF','PDF 矢量']]));
+  a.appendChild(selectRow('图形模式 /GRAPHICS','iGraphics',[['POWER','POWER 精确'],['BASIC','BASIC 快速']]));
+  const angRow=chipRow('角度标注 /ANG',[{label:"显示",v:1,on:true},{label:"隐藏",v:0,on:false}],'angChips');
+  angRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.ang=+c.dataset.v;
+    angRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  a.appendChild(angRow);
+  const autoRow=chipRow('自动缩放 /AUTO',[{label:"开",v:1,on:true},{label:"关",v:0,on:false}],'autoChips');
+  autoRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.auto=+c.dataset.v;
+    autoRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  a.appendChild(autoRow);
+  const winsRow=chipRow('图形窗口 /WINS',[{label:"显示",v:1,on:true},{label:"关",v:0,on:false}],'winsChips');
+  winsRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.wins=+c.dataset.v;
+    winsRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
+  a.appendChild(winsRow);
+  panel.appendChild(s5);
 }
 
 /* ---------- wire inputs ---------- */
@@ -627,6 +649,8 @@ function syncInner(){
   D.item=rr.item; D.comp=rr.comp;
   D.gfile=parseInt(document.getElementById('iGfile').value)||1600;
   D.efacet=parseInt(document.getElementById('iEfacet').value)||4;
+  D.showFormat=document.getElementById('iShow').value;
+  D.graphics=document.getElementById('iGraphics').value;
   D.job=document.getElementById('iJob').value.trim()||'jobname';
   D.file=document.getElementById('iFileType').value;
   D.title=document.getElementById('iTitle').value.trim();
@@ -664,7 +688,7 @@ window.addEventListener('resize',()=>{buildGeometry();render();});
 
 /* init */
 buildUI();
-['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub']
+['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub','iShow','iGraphics']
   .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
 buildGeometry();render();updateCode();
 </script>

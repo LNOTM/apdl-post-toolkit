@@ -95,5 +95,7 @@ extract_set
 | 极值标注、图框、标题、坐标三轴 | `/PLOPTS,MINM` `/FRAME` `/TITLE` `/TRIAD` |
 | 背板颜色（自由选色） | `/RGB,INDEX,<R>,<G>,<B>, 0`（按明暗自动配文字色） |
 | 分辨率 / 曲面细分 / 消隐线 | `/GFILE` `/EFACET` `/TYPE,1,4` |
+| 输出格式 / 图形模式 | `/SHOW,PNG` 或 `/SHOW,PDF` ／ `/GRAPHICS,POWER\|BASIC` |
+| 角度标注 / 自动缩放 / 图形窗口 | `/ANG` `/AUTO` `/PLOPTS,WINS` |
 
 > 结果阶段在预览区左下角以徽标显示（如 `SET,ON,2,3`），与导出的 `SET` 命令一致；选"指定步-子步"时才显示步/子步输入框。
