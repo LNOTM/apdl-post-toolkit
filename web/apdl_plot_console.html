@@ -328,7 +328,10 @@ function pathSamples(n){
   return out;
 }
 
-/* ---------- parse an APDL extraction CSV ("x,y,z,value") ---------- */
+/* ---------- parse an APDL extraction CSV ----------
+   5-column form:  x , y , z , dist , value   (dist = arc length, current macro)
+   4-column form:  x , y , z , value           (legacy; dist computed cumulatively)
+   The form is detected from the first surviving data row (5+ numeric fields). */
 function parseExtractCsv(text){
   const rows=[];
   for(const raw of String(text).split(/\r?\n/)){
@@ -338,14 +341,21 @@ function parseExtractCsv(text){
     // only rows with 4+ numeric fields survive: this skips ANSYS titles,
     // banner lines and the header row of the CSV.
     if(p.length<4||p.some(v=>isNaN(v))) continue;
-    rows.push({d:0,x:p[0],y:p[1],z:p[2],v:p[3]});
+    rows.push(p);
   }
-  let d=0;
-  for(let i=0;i<rows.length;i++){
-    if(i){const a=rows[i-1],b=rows[i]; d+=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
-    rows[i].d=d;
+  if(!rows.length) return [];
+  const newFmt=rows[0].length>=5;                 // has a dist column
+  const pts=rows.map(p=>newFmt
+    ? {d:p[3], x:p[0], y:p[1], z:p[2], v:p[4]}
+    : {d:0,    x:p[0], y:p[1], z:p[2], v:p[3]});
+  if(!newFmt){                                    // legacy: cumulative arc length
+    let d=0;
+    for(let i=0;i<pts.length;i++){
+      if(i){const a=pts[i-1],b=pts[i]; d+=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);}
+      pts[i].d=d;
+    }
   }
-  return rows;
+  return pts;
 }
 
 /* ---------- curve (data-points) view ---------- */
@@ -682,12 +692,12 @@ function genExtract(){
     L.push("PAGET,PT,TABL");
     L.push("*CFOPEN,"+D.exFile+",csv");
     L.push("*VWRITE");
-    L.push("('x,y,z,value')");
-    L.push("*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,5)");
-    L.push("(F12.6,',',F12.6,',',F12.6,',',E14.6)");
+    L.push("('x,y,z,dist,value')");
+    L.push("*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,4),PT(1,5)");
+    L.push("(F12.6,',',F12.6,',',F12.6,',',F12.6,',',E14.6)");
     L.push("*CFCLOS");
     L.push("PADELE,ALL");
-    L.push("! -> "+D.exFile+".csv   (columns: x, y, z, value)");
+    L.push("! -> "+D.exFile+".csv   (columns: x, y, z, dist, value; dist = arc length from the path start)");
     L.push("");
     L.push("! ====================================================================");
     L.push("! the 1-D curve is drawn by the console from this CSV (or Excel / Python).");
@@ -980,7 +990,7 @@ function buildUI(){
 /* ---------- measured curve data (APDL-exported CSV) ---------- */
 function loadCurveCsv(text,name){
   const rows=parseExtractCsv(text);
-  if(!rows.length){toast('CSV 中未找到 x,y,z,value 数据行');return;}
+  if(!rows.length){toast('CSV 中未找到 x,y,z,(dist,)value 数据行');return;}
   D.curveData=rows;
   D.curveSrc=name||'uploaded.csv';
   toast(`已载入 ${rows.length} 点实测数据`);

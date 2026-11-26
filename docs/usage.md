@@ -50,7 +50,7 @@ extract_path, x1,y1,z1, x2,y2,z2, npts
 | `EP_FILE` | `'path_result'` | 输出 CSV 基名（→ `path_result.csv`） |
 | `EP_NDIV` | `100` | 路径子分段数（`ARG7` 非零时用 `ARG7`） |
 
-输出 CSV 列：`x,y,z,value`。
+输出 CSV 列：`x,y,z,dist,value`（`dist` = 沿路径的弧长，起于路径起点；旧的 4 列 `x,y,z,value` 仍可被网页解析，`dist` 自动按折线累加）。
 
 ---
 

@@ -14,7 +14,8 @@
 !     EP_FILE  = output CSV base (default 'path_result')  -> path_result.csv
 !     EP_NDIV  = path subdivisions (default 100; ARG7 overrides)
 !
-! Output CSV columns:  x , y , z , value   (one row per path point)
+! Output CSV columns:  x , y , z , dist , value   (one row per path point)
+!   dist = arc length along the path from the start point (PAGET column 4 = S)
 !
 ! Notes:
 !   - Works in /POST1 with /GRAPHICS,FULL (PATH mapping needs it).
@@ -59,9 +60,9 @@ PPATH,2,,ARG4,ARG5,ARG6
 PAGET,PT,TABL
 *CFOPEN,EP_FILE,csv
 *VWRITE
-('x,y,z,value')
-*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,5)
-(F12.6,',',F12.6,',',F12.6,',',E14.6)
+('x,y,z,dist,value')
+*VWRITE,PT(1,1),PT(1,2),PT(1,3),PT(1,4),PT(1,5)
+(F12.6,',',F12.6,',',F12.6,',',F12.6,',',E14.6)
 *CFCLOS
 PADELE,ALL
 
