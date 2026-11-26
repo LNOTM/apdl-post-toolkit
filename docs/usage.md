@@ -98,4 +98,20 @@ extract_set
 | 输出格式 / 图形模式 | `/SHOW,PNG` 或 `/SHOW,PDF` ／ `/GRAPHICS,POWER\|BASIC` |
 | 角度标注 / 自动缩放 / 图形窗口 | `/ANG` `/AUTO` `/PLOPTS,WINS` |
 
+### 数据提取命令块
+
+右上角切到"数据提取"标签，生成提取命令（路径 / 选集两种模式）：
+
+| 设置 | 导出 |
+|---|---|
+| 提取模式 | `INCLUDE,'extract_path.mac'` ／ `extract_set.mac` |
+| 结果项（数据类型）+ 分量 | `EP_ITEM/ES_ITEM='S'` + `EP_COMP/ES_COMP='EQV'`（TEMP 自动留空） |
+| 输出文件基名 | `EP_FILE/ES_FILE='...'` → `<name>.csv` |
+| 路径起点/终点 + 采样点数 | `extract_path, x1,y1,z1, x2,y2,z2, npts` |
+| 节点/单元 + 选择方式 | `ES_TYPE` + `NSEL,ESEL,S,LOC,Z,min,max` |
+
+> 宏内默认值由 `*IF,EP_SET,NE,1,THEN` 逻辑管理，会**覆盖**外部设置；因此命令块自动带上
+> `EP_SET/EP_FSET/EP_NSET` 与 `ES_SET/ES_FSET` 标志位——漏掉它们会导致你选的分量被默认值覆盖。
+> 运行前请把 `APDL_PATH` 改为实际的宏目录。
+
 > 结果阶段在预览区左下角以徽标显示（如 `SET,ON,2,3`），与导出的 `SET` 命令一致；选"指定步-子步"时才显示步/子步输入框。
