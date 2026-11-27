@@ -1,5 +1,7 @@
 # APDL Post Toolkit — Macro Parameters and Command Reference
 
+English | [中文](usage.md)
+
 All macros are pure APDL; enter `/POST1` and load the result file before calling them.
 
 > **Macro loading (tested on ANSYS 2022 R1)**: copy the `.mac` file **into the current working directory**

@@ -1,5 +1,7 @@
 # APDL Post Toolkit —— 宏参数与命令参考
 
+[English](usage.en.md) | 中文
+
 所有宏为纯 APDL，进入 `/POST1` 并加载结果文件后调用。
 
 > **宏加载方式（实测 ANSYS 2022 R1）**：把 `.mac` 文件**复制到当前工作目录**（或在宏目录下运行）

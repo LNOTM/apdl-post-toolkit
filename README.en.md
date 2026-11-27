@@ -1,5 +1,7 @@
 # APDL Post Toolkit
 
+English | [中文](README.md)
+
 A general-purpose **ANSYS Mechanical APDL post-processing toolkit**: it **extracts data** from solution result files (`.rst` / `.rth`), **saves data tables**, **batch-outputs multiple contour plots**, and uses an **interactive web console** to visually fine-tune contour details (view / layout / legend / background / title) before exporting APDL commands with one click.
 
 It is independent of any specific simulation (e.g. SLM/LPBF process) and can be reused directly; all macros are pure APDL with no third-party dependencies.
