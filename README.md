@@ -42,9 +42,11 @@ APDL_post_toolkit/
     demo_plot.inp      云图输出示例（plotfmt + PLNSOL + multi_plot）
     demo_extract.inp   数据提取示例（extract_path + extract_set）
   docs/
-    usage.md           宏参数与命令参考
+    usage.md           宏参数与命令参考（中文）
+    usage.en.md        宏参数与命令参考（English）
   LICENSE              MIT
-  README.md
+  README.md            （中文）
+  README.en.md         （English）
 ```
 
 ---
