@@ -297,6 +297,16 @@ const RESULTS = [
   {label:"总位移 U,SUM [mm]", item:"U", comp:"SUM", unit:"mm", title:"Total displacement U_SUM [mm]"},
   {label:"垂直位移 U,Z [mm]", item:"U", comp:"Z", unit:"mm", title:"Vertical displacement U_Z [mm]"},
   {label:"温度 TEMP [degC]", item:"TEMP", comp:"", unit:"degC", title:"Temperature TEMP [degC]"},
+  {label:"温度梯度 TG,X [K/mm]", item:"TG", comp:"X", unit:"K/mm", title:"Thermal gradient TG_X [K/mm]"},
+  {label:"温度梯度 TG,Y [K/mm]", item:"TG", comp:"Y", unit:"K/mm", title:"Thermal gradient TG_Y [K/mm]"},
+  {label:"温度梯度 TG,Z [K/mm]", item:"TG", comp:"Z", unit:"K/mm", title:"Thermal gradient TG_Z [K/mm]"},
+  {label:"温度梯度 TG,SUM [K/mm]", item:"TG", comp:"SUM", unit:"K/mm", title:"Thermal gradient TG_SUM [K/mm]"},
+  {label:"热流密度 TF,X [W/mm²]", item:"TF", comp:"X", unit:"W/mm²", title:"Heat flux TF_X [W/mm²]"},
+  {label:"热流密度 TF,Y [W/mm²]", item:"TF", comp:"Y", unit:"W/mm²", title:"Heat flux TF_Y [W/mm²]"},
+  {label:"热流密度 TF,Z [W/mm²]", item:"TF", comp:"Z", unit:"W/mm²", title:"Heat flux TF_Z [W/mm²]"},
+  {label:"热流密度 TF,SUM [W/mm²]", item:"TF", comp:"SUM", unit:"W/mm²", title:"Heat flux TF_SUM [W/mm²]"},
+  {label:"等效弹性应变 EPEL,EQV", item:"EPEL", comp:"EQV", unit:"", title:"Equivalent elastic strain EPEL_EQV"},
+  {label:"等效总应变 EPTO,EQV", item:"EPTO", comp:"EQV", unit:"", title:"Equivalent total strain EPTO_EQV"},
 ];
 
 /* ---------- three.js setup ---------- */
@@ -712,8 +722,9 @@ function genExtract(){
   const itemV=D.exItem;
   // SET mode (PRNSOL): single components are unreliable on some result files
   // (measured: PRNSOL,S,EQV and S,X warn 'third argument not recognized'),
-  // so S -> COMP (all components), U -> SUM (verified), TEMP -> no component.
-  const compV=isPath?D.exComp:(itemV==='S'?'COMP':(itemV==='U'?'SUM':''));
+  // so vectors -> COMP (all components), U -> SUM (verified), scalars -> none.
+  const SET_COMP={S:'COMP',U:'SUM',TEMP:'',TG:'COMP',TF:'COMP',EPEL:'COMP',EPTO:'COMP'};
+  const compV=isPath?D.exComp:(SET_COMP[itemV]!==undefined?SET_COMP[itemV]:'');
   L.push("ITEM='"+itemV+"'");
   L.push("COMP='"+compV+"'");
   if(isPath){
@@ -766,7 +777,7 @@ function genExtract(){
     L.push("! so a branch inside /OUTPUT..OUTPUT,TERM would corrupt the CSV.");
     if(D.selType===1){
       L.push("/OUTPUT,"+D.exFile+",csv");
-      L.push("PRETAB,ITEM,COMP");
+      if(compV!==""){ L.push("PRETAB,ITEM,COMP"); } else { L.push("PRETAB,ITEM"); }
       L.push("/OUTPUT,TERM");
     } else {
       L.push("/OUTPUT,"+D.exFile+",csv");
@@ -1022,11 +1033,15 @@ function buildUI(){
   emRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.exMode=c.dataset.v;
     emRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');exToggle();sync();});
   e6.appendChild(emRow);
-  e6.appendChild(selectRow('结果项（数据类型）','iExItem',[['S','应力 S'],['U','位移 U'],['TEMP','温度 TEMP']]));
+  e6.appendChild(selectRow('结果项（数据类型）','iExItem',[
+    ['S','应力 S'],['U','位移 U'],['TEMP','温度 TEMP'],
+    ['TG','温度梯度 TG'],['TF','热流密度 TF'],
+    ['EPEL','弹性应变 EPEL'],['EPTO','总应变 EPTO']
+  ]));
   e6.appendChild(selectRow('分量（路径模式）','iExComp',[
     ['EQV','EQV von Mises'],['COMP','COMP 全部分量'],['X','X'],['Y','Y'],['Z','Z'],['SUM','SUM 合量'],['NONE','(空, 用于 TEMP)']
   ]));
-  e6.appendChild(row(`<label>选集（PRNSOL）自动用可靠分量：S→COMP 全部件 / U→SUM / TEMP→无分量</label>`));
+  e6.appendChild(row(`<label>选集（PRNSOL）自动用可靠分量：S→COMP 全部件 / U→SUM / TEMP→无分量 / TG,TF,EPEL,EPTO→COMP</label>`));
   e6.appendChild(row(`<label>输出文件基名</label><input type="text" id="iExFile" value="${D.exFile}"></input>`));
   e6.appendChild(row(`<label>实测曲线数据 CSV</label><input type="file" id="iExCsv" accept=".csv,.txt"></input>`));
   e6.appendChild(row(`<label>上传 APDL 导出的 ${D.exFile}.csv 后，中央曲线预览换用实测值；<br>不上传则用与 3D 预览一致的示意场。</label>`));

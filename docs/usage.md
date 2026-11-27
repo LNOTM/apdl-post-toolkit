@@ -28,7 +28,7 @@
 
 ```apdl
 /TITLE,Residual von Mises stress [MPa]
-PLNSOL,S,EQV        ! 或 TEMP / U,SUM / S,X / S,Z / U,Z ...
+PLNSOL,S,EQV        ! 或 TEMP / U,SUM / S,X / S,Z / U,Z / TG,Z / TF,Z / EPEL,EQV ...
 ```
 
 换视角/切面/放大时，在 `PLNSOL` 前重设 `VIEW/VUP/FOCUS/AUTO/DIST`（见文件内注释模板）。
@@ -92,7 +92,7 @@ extract_set
 | 界面控件 | 导出 APDL |
 |---|---|
 | 结果阶段（最后一步 / 第一步 / 指定步-子步） | `SET,LAST` / `SET,ON` / `SET,ON,<step>,<sub>` |
-| 结果分量 PLNSOL | `PLNSOL,<item>[,<comp>]` |
+| 结果分量 PLNSOL | `PLNSOL,<item>[,<comp>]`；结果项可选：应力 `S`(EQV/X/Y/Z)、位移 `U`(SUM/Z)、温度 `TEMP`、温度梯度 `TG`(X/Y/Z/SUM)、热流密度 `TF`(X/Y/Z/SUM)、弹性应变 `EPEL`(EQV)、总应变 `EPTO`(EQV) |
 | 结果文件 Jobname + rst/rth | `FILE,<job>,<file>` |
 | 视角 / 竖直轴 / 边距 / 聚焦高度 | `/VIEW` `/VUP` `/DIST` `/FOCUS` |
 | 图例（右置 / 底部 / 关闭） | `/PLOPTS,LEG1..LEG3` |
