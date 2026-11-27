@@ -148,9 +148,6 @@ select{cursor:pointer}
 #codeBox::-webkit-scrollbar{width:9px}#codeBox::-webkit-scrollbar-thumb{background:#c9d3de;border-radius:6px}
 /* command modules as continuous semi-transparent colour bands (no boxes) */
 .cg-run{padding:3px 14px 5px}
-.cg-tagline{font-family:var(--sans);font-weight:600;font-size:10px;letter-spacing:.05em;color:var(--c);
-  padding-top:1px;padding-bottom:3px;-webkit-user-select:none;user-select:none;cursor:default}
-.cg-tagline .cg-role{font-family:var(--mono);font-weight:400;font-size:10px;color:var(--c-dim);margin-left:4px}
 .cg-lines{white-space:pre;tab-size:2;color:#2b3a48}
 .code-legend{display:flex;flex-wrap:wrap;gap:5px 12px;padding:7px 12px;border-bottom:1px solid var(--line);
   background:#fff;font-family:var(--sans);font-size:10px;color:var(--txt-dim)}
@@ -1166,18 +1163,6 @@ function catOf(cmd){
   for(const c in CAT_CMDS) if(CAT_CMDS[c].includes(k)) return c;
   return 'other';
 }
-function roleOf(cat){
-  const r=result();
-  switch(cat){
-    case 'result': return setModeText()+' · '+r.item+(r.comp?','+r.comp:'');
-    case 'device': return (D.showFormat||'PNG')+' · /GFILE '+(D.gfile||1600);
-    case 'legend': return (D.legendPos||'RIGHT')+' · 背板 '+(D.bgColor||'#fff');
-    case 'view':   return '('+(D.vx||1)+','+(D.vy||1)+','+(D.vz||1)+') · dist '+(+D.dist||1.15);
-    case 'sec':    return D.section ? ('WPLANE '+(D.secMode==='PN'?'原点+法向':'3 点')+' · /CPLANE,1') : '关';
-    case 'extract':return (D.exMode==='SET'?'选集 SET':'路径 PATH')+' · '+D.exItem+(D.exComp?','+D.exComp:'')+' → '+(D.exFile||'path_result')+'.csv';
-    default: return '';
-  }
-}
 function escHtml(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
 function tint(hex,a){const n=parseInt(hex.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';}
 function renderCode(){
@@ -1204,16 +1189,15 @@ function renderCode(){
   flush();
   if(pending.length&&groups.length) groups[groups.length-1].lines=groups[groups.length-1].lines.concat(pending);
   // one continuous column of bands: each command group is a translucent
-  // colour band (its current role captioned at the BOTTOM, and excluded from
-  // text selection so manual copy/paste still yields plain APDL).
+  // colour band, and only the code is rendered — the legend above already
+  // labels every colour, so a manual select-all or the copy button yields
+  // pure APDL with no captions.
   box.innerHTML=groups.map(g=>{
     const c=CGROUPS[g.cat]||CGROUPS.other;
     const text=g.lines.join('\n').replace(/^\n+|\n+$/g,'');
     if(!text.trim())return '';
-    const role=roleOf(g.cat);
-    return '<div class="cg-run" style="--c:'+c.color+';--c-dim:'+c.dim+';background:'+tint(c.color,0.08)+'">'
-      +'<div class="cg-lines">'+escHtml(text)+'</div>'
-      +'<div class="cg-tagline">▍'+c.label+(role?'<span class="cg-role">'+escHtml(role)+'</span>':'')+'</div></div>';
+    return '<div class="cg-run" style="--c:'+c.color+';background:'+tint(c.color,0.08)+'">'
+      +'<div class="cg-lines">'+escHtml(text)+'</div></div>';
   }).join('');
   const lg=document.getElementById('codeLegend');
   if(lg)lg.innerHTML=Object.keys(CGROUPS).map(k=>{
