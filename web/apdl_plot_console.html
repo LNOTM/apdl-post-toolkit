@@ -269,7 +269,10 @@ const D = {
   // array of {d,x,y,z,v} = uploaded APDL CSV (measured values)
   curveData:null,
   curveXAxis:"D",                        // curve horizontal axis: D=path length | X | Y | Z
-  section:false,                       // mid-Y section (x-z)
+  section:false,                       // 切面: false=关 | true=自定义切面平面
+  secMode:"3PT",                       // 3PT=3点 | PN=原点+法向
+  secP1:[0,0,0], secP2:[1,0,0], secP3:[0,1,0],
+  secO:[0,0,0],  secN:[0,0,1],
   // output
   result:"S,EQV", item:"S", comp:"EQV",
   setMode:"LAST",                 // 结果阶段: LAST(最后步) | ON(第一步) | STEP(指定步-子步)
@@ -536,7 +539,6 @@ function fitCamera(){
   const fz=(D.focusZ==null)?(D.buildH-D.subH)/2:D.focusZ;
   const focus=new THREE.Vector3(D.XC,D.YC,fz);
   let vx=D.vx,vy=D.vy,vz=D.vz;
-  if(D.section){vx=0;vy=-1;vz=0;}
   const dir=new THREE.Vector3(vx,vy,vz).normalize();
   const up=D.up==='Y'?new THREE.Vector3(0,1,0):(D.up==='X'?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1));
   if(Math.abs(dir.dot(up))>0.999){up.set(0,1,0); if(Math.abs(dir.dot(up))>0.999) up.set(0,0,1);}
@@ -659,15 +661,17 @@ function genSetup(plotOnly){
     L.push("/TRIAD,"+(D.triad?"ON":"OFF"));
   }
   if(D.section){
+    L.push("! ---- user section plane (WPLANE defines it, /CPLANE cuts it) ----");
     L.push("WPCSYS,-1");
-    L.push("WPOFFS,0,"+fmt(D.YC)+",0");
-    L.push("WPROTA,0,-90,0");
+    if(D.secMode==="PN"){
+      L.push("WPLANE,1,"+fmt(D.secO[0])+","+fmt(D.secO[1])+","+fmt(D.secO[2])+","+fmt(D.secN[0])+","+fmt(D.secN[1])+","+fmt(D.secN[2]));
+    }else{
+      L.push("WPLANE,1,"+fmt(D.secP1[0])+","+fmt(D.secP1[1])+","+fmt(D.secP1[2])+","+fmt(D.secP2[0])+","+fmt(D.secP2[1])+","+fmt(D.secP2[2])+","+fmt(D.secP3[0])+","+fmt(D.secP3[1])+","+fmt(D.secP3[2]));
+    }
     L.push("/CPLANE,1");
     L.push("/TYPE,1,SECT");
-    L.push("/VIEW,1,0,-1,0");
-  } else {
-    L.push("/VIEW,1,"+fmt(D.vx)+","+fmt(D.vy)+","+fmt(D.vz));
   }
+  L.push("/VIEW,1,"+fmt(D.vx)+","+fmt(D.vy)+","+fmt(D.vz));
   L.push("/VUP,1,"+D.up);
   L.push("/ANG,"+(D.ang?1:0));
   const fz=(D.focusZ==null)?(D.buildH-D.subH)/2:D.focusZ;
@@ -691,7 +695,7 @@ function genSetup(plotOnly){
   }
   L.push("PLNSOL,"+r.item+(r.comp?(","+r.comp):""));
   if(D.bdLive) L.push("ALLSEL");
-  if(D.section){L.push("");L.push("! reset section state");L.push("/TYPE,1,BASIC");L.push("/CPLANE,0");}
+  if(D.section){L.push("");L.push("! reset section state");L.push("/CPLANE,0");}
   return L.join("\n");
 }
 
@@ -780,6 +784,19 @@ function genExtract(){
 
 /* ---------- render loop / update ---------- */
 let raf=null;
+/* the user-designed section plane as {n:Vector3, c:number} for the 3D preview;
+   null when the section is off. Matches the exported WPLANE + CPLANE. */
+function sectionPlane(){
+  if(!D.section)return null;
+  let o,n;
+  if(D.secMode==="PN"){ o=D.secO; n=D.secN; }
+  else { o=D.secP1; const a=D.secP2,b=D.secP3;
+    n=[(a[1]-o[1])*(b[2]-o[2])-(a[2]-o[2])*(b[1]-o[1]),
+       (a[2]-o[2])*(b[0]-o[0])-(a[0]-o[0])*(b[2]-o[2]),
+       (a[0]-o[0])*(b[1]-o[1])-(a[1]-o[1])*(b[0]-o[0])]; }
+  const l=Math.hypot(n[0],n[1],n[2])||1, ux=n[0]/l, uy=n[1]/l, uz=n[2]/l;
+  return {n:new THREE.Vector3(ux,uy,uz), c:-(ux*o[0]+uy*o[1]+uz*o[2])};
+}
 function render(){
   const W=canvas.clientWidth||800, H=canvas.clientHeight||600;
   renderer.setSize(W,H,false);
@@ -787,9 +804,11 @@ function render(){
   // exported /RGB,INDEX,*,0 background stay in agreement.
   renderer.setClearColor(new THREE.Color(D.bgColor),1);
   scene.traverse(o=>{if(o.material&&o.material.clippingPlanes)o.material.clippingPlanes=[];});
-  // section clip
-  if(D.section){
-    const plane=new THREE.Plane(new THREE.Vector3(0,-1,0), D.YC);
+  // section clip: the 3D preview cuts at the same plane the exported
+  // WPLANE + CPLANE commands use (user-designed section plane).
+  const sec=sectionPlane();
+  if(D.section&&sec){
+    const plane=new THREE.Plane(sec.n,sec.c);
     [buildMesh,subMesh].forEach(m=>{if(m)m.material.clippingPlanes=[plane];});
   }
   fitCamera();
@@ -811,6 +830,14 @@ function numInput(label,id,val,step,extra){
   const r=row(`<label>${label}<span class="hint">${extra||''}</span></label>
     <input type="number" id="${id}" value="${val}" step="${step||0.1}">`);
   return r;
+}
+function vec3(label,prefix,v){
+  const d=document.createElement('div');d.className='row';
+  d.innerHTML=`<label>${label}</label><div class="grid3">
+    <input type="number" id="${prefix}x" value="${v[0]}" step="0.1">
+    <input type="number" id="${prefix}y" value="${v[1]}" step="0.1">
+    <input type="number" id="${prefix}z" value="${v[2]}" step="0.1"></div>`;
+  return d;
 }
 function chipRow(label,vals,id,onClass){
   const c=document.createElement('div');c.className='chips';
@@ -867,10 +894,25 @@ function buildUI(){
   v.appendChild(selectRow('竖直轴 /VUP','iUp',[['Z','Z ↑ 高度'],['Y','Y ↑'],['X','X ↑']]));
   v.appendChild(numInput('边距放大 /DIST','iDist',D.dist,0.05,'1.10-1.30'));
   v.appendChild(numInput('聚焦高度 ZPLOT (空=自动)','iFocusZ','',0.1,'自动=质心'));
-  const secRow=chipRow('截面',[{label:"表面轮廓",v:0,on:true},{label:"中面切片 (y=YC)",v:1,on:false}],'secChips');
+  // ---- 切面: user-designed section plane (WPLANE + CPLANE) ----
+  const secRow=chipRow('切面',[{label:"关",v:0,on:true},{label:"开 · 自定义平面",v:1,on:false}],'secChips');
+  const secWrap=document.createElement('div');secWrap.id='secWrap';secWrap.style.display='none';
+  const secModeRow=chipRow('平面定义',[{label:"3 点",v:"3PT",on:true},{label:"原点 + 法向",v:"PN",on:false}],'secModeChips');
+  const secP1=vec3('点 P1','iSecP1',D.secP1), secP2=vec3('点 P2','iSecP2',D.secP2), secP3=vec3('点 P3','iSecP3',D.secP3);
+  const secO=vec3('原点','iSecO',D.secO), secN=vec3('法向','iSecN',D.secN);
+  const secModeToggle=()=>{const pn=(D.secMode==='PN');
+    secP1.style.display=pn?'none':'';secP2.style.display=pn?'none':'';secP3.style.display=pn?'none':'';
+    secO.style.display=pn?'':'none';secN.style.display=pn?'':'none';};
+  secWrap.appendChild(secModeRow);secWrap.appendChild(secP1);secWrap.appendChild(secP2);secWrap.appendChild(secP3);
+  secWrap.appendChild(secO);secWrap.appendChild(secN);
   secRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.section=c.dataset.v==='1';
-    secRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');sync();});
-  v.appendChild(secRow);
+    secRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    secWrap.style.display=D.section?'':'none';sync();});
+  secModeRow.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{D.secMode=c.dataset.v;
+    secModeRow.querySelectorAll('.chip').forEach(x=>x.classList.remove('on'));c.classList.add('on');
+    secModeToggle();sync();});
+  secModeToggle();
+  v.appendChild(secRow);v.appendChild(secWrap);
   panel.appendChild(s2);
 
   /* 3. 图例/画布 */
@@ -1085,6 +1127,12 @@ function syncInner(){
   D.zmin=parseFloat(document.getElementById('iZmin').value)||0;
   D.zmax=parseFloat(document.getElementById('iZmax').value)||1;
   D.selBy=document.getElementById('iSelBy').value;
+  // 切面参数 (custom section plane)
+  D.secP1=[+document.getElementById('iSecP1x').value||0,+document.getElementById('iSecP1y').value||0,+document.getElementById('iSecP1z').value||0];
+  D.secP2=[+document.getElementById('iSecP2x').value||0,+document.getElementById('iSecP2y').value||0,+document.getElementById('iSecP2z').value||0];
+  D.secP3=[+document.getElementById('iSecP3x').value||0,+document.getElementById('iSecP3y').value||0,+document.getElementById('iSecP3z').value||0];
+  D.secO =[+document.getElementById('iSecOx').value||0,+document.getElementById('iSecOy').value||0,+document.getElementById('iSecOz').value||0];
+  D.secN =[+document.getElementById('iSecNx').value||0,+document.getElementById('iSecNy').value||0,+document.getElementById('iSecNz').value||0];
   buildGeometry(); render(); updateCode(); drawCurve();
 }
 /* ---------- command-module background renderer ----------
@@ -1098,6 +1146,7 @@ const CGROUPS={
   device:{label:'输出设备 / 图形',color:'#6b46c1',bg:'#f2edfb',bd:'#ddd0f3',dim:'#8a76b3'},
   legend:{label:'图例 / 画布 / 背景',color:'#a05a00',bg:'#fdf4e4',bd:'#f2ddb6',dim:'#b0884f'},
   view:{label:'视图 / 布局',color:'#0d6f86',bg:'#e7f5f8',bd:'#c0e4ec',dim:'#6d94a0'},
+  sec:{label:'切面 / 裁剪',color:'#b3261e',bg:'#fbeeed',bd:'#f0d0cd',dim:'#b87f7a'},
   extract:{label:'数据提取 / 选择',color:'#1d7a45',bg:'#eaf6ee',bd:'#c6e6d0',dim:'#6f9c7d'},
   other:{label:'其他',color:'#6b7684',bg:'#f3f5f7',bd:'#e2e6ea',dim:'#8d97a3'},
 };
@@ -1105,7 +1154,8 @@ const CAT_CMDS={
   result:['/POST1','FILE','SET','/BATCH','/CLEAR','/WORKING'],
   device:['/SHOW','/GFILE','/GRAPHICS','/EFACET','/TYPE','PLNSOL'],
   legend:['/RGB','/PLOPTS','/FRAME','/TITLE','/TRIAD'],
-  view:['/VIEW','/VUP','/ANG','/FOCUS','/AUTO','/DIST','/WPOFFS','/WPROTA','/CPLANE','/WPCSYS'],
+  view:['/VIEW','/VUP','/ANG','/FOCUS','/AUTO','/DIST','/WPOFFS','/WPROTA','/WPCSYS'],
+  sec:['WPLANE','CPLANE','/CPLANE'],
   extract:['ESEL','NSEL','NSLE','ALLSEL','PATH','PPATH','PDEF','PAGET','PADELE','*CFOPEN','*VWRITE','*CFCLOS','/OUTPUT','PRNSOL','PRETAB','*GET','ITEM','COMP'],
 };
 function catOf(cmd){
@@ -1123,6 +1173,7 @@ function roleOf(cat){
     case 'device': return (D.showFormat||'PNG')+' · /GFILE '+(D.gfile||1600);
     case 'legend': return (D.legendPos||'RIGHT')+' · 背板 '+(D.bgColor||'#fff');
     case 'view':   return '('+(D.vx||1)+','+(D.vy||1)+','+(D.vz||1)+') · dist '+(+D.dist||1.15);
+    case 'sec':    return D.section ? ('WPLANE '+(D.secMode==='PN'?'原点+法向':'3 点')+' · /CPLANE,1') : '关';
     case 'extract':return (D.exMode==='SET'?'选集 SET':'路径 PATH')+' · '+D.exItem+(D.exComp?','+D.exComp:'')+' → '+(D.exFile||'path_result')+'.csv';
     default: return '';
   }
@@ -1225,7 +1276,8 @@ document.getElementById('iExCsv').addEventListener('change',e=>readCsvFile(e.tar
   });
 })();
 ['iSubW','iSubD','iSubH','iBuildW','iBuildD','iBuildH','iVx','iVy','iVz','iUp','iDist','iFocusZ','iResult','iGfile','iEfacet','iTitle','iJob','iFileType','iSetStep','iSetSub','iShow','iGraphics',
-  'iExItem','iExComp','iExFile','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy']
+  'iExItem','iExComp','iExFile','iP0x','iP0y','iP0z','iP1x','iP1y','iP1z','iNpts','iZmin','iZmax','iSelBy',
+  'iSecP1x','iSecP1y','iSecP1z','iSecP2x','iSecP2y','iSecP2z','iSecP3x','iSecP3y','iSecP3z','iSecOx','iSecOy','iSecOz','iSecNx','iSecNy','iSecNz']
   .forEach(id=>{const el=document.getElementById(id);if(el){el.addEventListener('input',sync);el.addEventListener('change',sync);}});
 buildGeometry();render();
 applyOutType();
