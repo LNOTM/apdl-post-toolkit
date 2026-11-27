@@ -1221,10 +1221,38 @@ function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t
 const SEGS=['segPlot','segSetup','segExtract'];
 SEGS.forEach(id=>{document.getElementById(id).onclick=()=>{
   SEGS.forEach(x=>document.getElementById(x).classList.toggle('on',x===id));updateCode();};});
+function fallbackCopy(txt){
+  try{
+    const ta=document.createElement('textarea');
+    ta.value=txt; ta.setAttribute('readonly','');
+    ta.style.position='fixed'; ta.style.left='-9999px'; ta.style.top='0';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+    const ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){return false;}
+}
+function execCopySel(){
+  try{ return document.execCommand('copy'); }catch(e){ return false; }
+}
+function copyText(txt){
+  return new Promise(res=>{
+    // 1) 现代剪贴板 API（需聚焦 + 权限）；失败则 2) 用当前选区 execCommand；再失败 3) 隐藏 textarea
+    if(window.isSecureContext&&navigator.clipboard&&navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(()=>res(true)).catch(()=>res(execCopySel()||fallbackCopy(txt)));
+    } else res(execCopySel()||fallbackCopy(txt));
+  });
+}
 document.getElementById('btnCopy').onclick=async()=>{
   const txt=D.codeText||'';
-  try{await navigator.clipboard.writeText(txt);toast('已复制 APDL 命令');}
-  catch(e){toast('复制失败，请全选代码后 Ctrl+C');}
+  const box=document.getElementById('codeBox');
+  const selectPane=()=>{const sel=window.getSelection();const rg=document.createRange();
+    rg.selectNodeContents(box);sel.removeAllRanges();sel.addRange(rg);};
+  selectPane();                       // 点击即全选（视觉反馈 + Ctrl+C 兜底）
+  try{ window.focus(); }catch(_){}
+  const ok=await copyText(txt);
+  selectPane();                       // 兜底复制可能移动焦点，完成后恢复全选
+  toast(ok?('已复制 '+txt.length+' 字符'):'已全选，请按 Ctrl+C 复制');
 };
 document.getElementById('btnDl').onclick=()=>{
   const txt=D.codeText||'';
