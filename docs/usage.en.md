@@ -202,3 +202,19 @@ background, does not affect contour colors, and auto-switches the text/legend co
 
 > The result stage is shown as a badge in the lower-left of the preview (e.g. `SET,ON,2,3`), matching the exported
 > `SET` command; step/substep inputs appear only when "specified step-substep" is selected.
+
+---
+
+## Web Command Library `web/apdl_cmd_library.html`
+
+A standalone page (same light theme as the web console), open in a browser:
+
+- **Search**: filter by command name / syntax / description / example / note keywords (space-separated, all must match);
+- **Category filter**: result load / selection / path / display / view·layout / legend·title·device / workplane·section / variable·IO / general (each category has a fixed band color);
+- **Source filter**: all / built-in / custom;
+- **47 built-in commands**: post-processing focused (FILE, SET, NSEL, ESEL, PATH, PPATH, PDEF, PLNSOL, PRNSOL, VIEW, /CPLANE, *GET, *CFWRITE, etc.), with tested-notes (e.g. `/CPLANE` valid, `SENE` invalid, `/SHOW,PNG,,0` real PNG);
+- **Custom commands**: click "Add custom command", fill name/category/syntax/description/example/note, saved to **localStorage** (key `apdlCmdLib.custom`), merged with built-ins; custom entries can be edited/deleted; built-ins are read-only;
+- **Copy**: "Copy syntax / Copy example" in detail view copies with one click (`navigator.clipboard`, falls back to `execCommand`).
+
+> The library is only for lookup and custom maintenance; it does not run APDL. Actual commands are exported by
+> the web console and pasted into ANSYS.

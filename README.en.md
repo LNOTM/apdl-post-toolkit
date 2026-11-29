@@ -20,6 +20,7 @@ It is independent of any specific simulation (e.g. SLM/LPBF process) and can be 
 | **Contour detail setup** | `web/apdl_plot_console.html` | Web config console: real-time 3D preview + three-constraint auto validation + full parameter set (result stage/component/background color/output format), real-time APDL export; command panel is grouped by category with **semi-transparent color bands** (colors match the legend), no inline explanatory text, copy/download yields pure APDL; supports **custom section planes** (arbitrary plane defined by 3 points or origin+normal, via `WPLANE`+`/CPLANE`, 3D preview crops synchronously); result items cover stress/displacement/temperature/temperature gradient/heat flux/strain |
 | **Data extraction (web)** | `web/apdl_plot_console.html` | Top toggle on the left panel: **plot** (contour) ／ **data points + curve** (1-D curve preview), hiding unrelated sections per mode. Extract block supports two modes: path PATH / selection SET; choose data type+component, export **fully inline** extraction commands (no macro dependency); upload exported CSV to replace the curve with measured values |
 | **Birth & death** | `web/apdl_plot_console.html` | Two toggles in section 04: **count** (`ESEL,S,LIVE`+`*GET` counting live/dead elements, plot mode only) and **live-only** (`ESEL,S,LIVE` before plot; `ESEL,R,LIVE` / `NSLE,R` for data selection; only draws/reads the already-born part) |
+| **Command library** | `web/apdl_cmd_library.html` | Search/filter APDL commands (post-processing focused, 47 built-in); **custom add/edit/delete** entries (localStorage persisted); click an entry to see syntax/parameters/example, one-click copy |
 
 Three hard layout constraints (guaranteed by `plotfmt.mac` and the web console):
 
@@ -40,6 +41,7 @@ APDL_post_toolkit/
     multi_plot.mac     Batch-output 7 common contour PNGs
   web/
     apdl_plot_console.html   Interactive web config console (real-time preview + APDL export)
+    apdl_cmd_library.html    Command library (built-in post-processing commands + custom add/edit/delete)
   examples/
     demo_plot.inp      Contour output example (plotfmt + PLNSOL + multi_plot)
     demo_extract.inp   Data extraction example (extract_path + extract_set)

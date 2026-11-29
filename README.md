@@ -20,6 +20,7 @@
 | **云图细节设置** | `web/apdl_plot_console.html` | 网页配置台：实时 3D 预览 + 三约束自动校验 + 结果阶段/分量/背板选色/输出格式等全套参数，实时导出 APDL 命令；命令面板按类别衬**半透明色带**区分模块（颜色对应见图例），无内嵌说明文字，复制/下载得到纯 APDL；支持**自定义切面**（3 点或原点+法向定义任意平面，`WPLANE`+`/CPLANE`，3D 预览同步裁剪）；结果项覆盖应力/位移/温度/温度梯度/热流密度/应变 |
 | **数据提取（网页）** | `web/apdl_plot_console.html` | 左侧面板顶部开关：**出图**（云图）／ **数据点 + 曲线**（1-D 曲线预览），并按模式隐藏无关分区。提取块为路径 PATH / 选集 SET 两种模式，选数据类型+分量，导出**完全内联**的提取命令（不依赖宏文件）；可上传导出的 CSV 让曲线换成实测值 |
 | **生死单元** | `web/apdl_plot_console.html` | 04 节两个开关：**计数**（`ESEL,S,LIVE`+`*GET` 统计活/死单元，仅出图）与 **仅活单元**（出图前置 `ESEL,S,LIVE`，数据选集 `ESEL,R,LIVE` / `NSLE,R`，只画/只取已出生部分） |
+| **命令检索库** | `web/apdl_cmd_library.html` | 检索/筛选 APDL 命令（后处理为主，内建 47 条）；可**自定义增删改**命令条目（localStorage 持久化）；点击条目看语法/参数/示例，一键复制 |
 
 三条云图布局硬性约束（由 `plotfmt.mac` 与网页控制台保证）：
 
@@ -40,6 +41,7 @@ APDL_post_toolkit/
     multi_plot.mac     批量输出 7 种常用云图 PNG
   web/
     apdl_plot_console.html   交互式网页配置台（实时预览 + 导出 APDL）
+    apdl_cmd_library.html    命令检索库（内建后处理命令 + 自定义增删改）
   examples/
     demo_plot.inp      云图输出示例（plotfmt + PLNSOL + multi_plot）
     demo_extract.inp   数据提取示例（extract_path + extract_set）

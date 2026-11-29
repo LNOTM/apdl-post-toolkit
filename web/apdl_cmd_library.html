@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APDL 命令检索库 · APDL Command Library</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --panel2:#f6f8fa; --line:#d9e0e9;
+  --txt:#22313f; --txt-dim:#68798b; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --disp:'Rajdhani',system-ui,sans-serif;
+  --amber:#d9820f; --amber2:#e2691f; --cyan:#0d93ad; --ok:#14925f; --warn:#b9860c; --bad:#d84545;
+  --purple:#7c5cd0;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:13.5px}
+body{background:
+  radial-gradient(1200px 700px at 78% -10%,rgba(13,147,173,.07),transparent 60%),
+  radial-gradient(900px 600px at 8% 110%,rgba(217,130,15,.06),transparent 55%),
+  var(--bg);}
+.app{display:flex;flex-direction:column;height:100vh}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,#ffffff,#f2f5f8)}
+.logo{display:flex;align-items:center;gap:12px;min-width:300px}
+.logo .mark{width:38px;height:38px;border-radius:9px;position:relative;
+  background:conic-gradient(from 210deg,var(--amber),var(--amber2),#ff6a3d,var(--amber));}
+.logo .mark::after{content:"";position:absolute;inset:6px;border-radius:6px;background:#fff;}
+.logo .mark::before{content:"◇";position:absolute;inset:0;display:grid;place-items:center;color:var(--cyan);z-index:2;font-size:15px}
+.logo h1{font-family:var(--disp);font-weight:700;font-size:20px;letter-spacing:.06em;margin:0;color:#1d2733;line-height:1}
+.logo small{font-family:var(--mono);color:var(--txt-dim);font-size:10.5px;letter-spacing:.12em}
+.head-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.head-note{font-family:var(--mono);color:var(--txt-dim);font-size:11px}
+/* toolbar */
+.toolbar{padding:11px 20px;border-bottom:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:9px}
+.toolbar-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#q{flex:1;min-width:220px;background:#fff;border:1px solid #cbd5e0;color:var(--txt);border-radius:8px;
+  padding:8px 12px;font-family:var(--mono);font-size:13px;outline:none;transition:border .15s}
+#q:focus{border-color:var(--cyan)}
+.tb-label{font-family:var(--disp);font-size:11px;letter-spacing:.1em;color:var(--txt-dim);text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{cursor:pointer;padding:4px 10px;border-radius:20px;border:1px solid #cfd8e3;background:#fff;
+  font-family:var(--mono);font-size:11px;color:var(--txt-dim);transition:.15s;user-select:none}
+.chip:hover{border-color:#93a7bc;color:var(--txt)}
+.chip.on{background:linear-gradient(180deg,rgba(13,147,173,.16),rgba(13,147,173,.06));color:var(--cyan);
+  border-color:rgba(13,147,173,.45);font-weight:600}
+.chip.on.amber{background:linear-gradient(180deg,rgba(217,130,15,.16),rgba(226,105,31,.08));color:var(--amber);
+  border-color:rgba(217,130,15,.5)}
+/* buttons */
+.btn{padding:8px 14px;border-radius:8px;border:1px solid #cbd5e0;background:#fff;color:var(--txt);
+  font-family:var(--mono);font-size:11.5px;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--cyan);color:var(--cyan)}
+.btn.primary{background:linear-gradient(180deg,rgba(255,179,71,.24),rgba(255,143,61,.14));color:var(--amber);border-color:rgba(255,179,71,.5)}
+.btn.primary:hover{border-color:var(--amber);box-shadow:0 0 18px rgba(255,179,71,.18)}
+.btn.danger{color:var(--bad);border-color:rgba(255,107,107,.4)}
+.btn.danger:hover{border-color:var(--bad);box-shadow:0 0 14px rgba(255,107,107,.15)}
+.btn.sm{padding:5px 10px;font-size:10.5px}
+/* main */
+main{flex:1;display:flex;min-height:0}
+.list{flex:1.3;min-width:0;overflow-y:auto;padding:14px 20px;scrollbar-width:thin;scrollbar-color:#c3cedb transparent}
+.list::-webkit-scrollbar{width:9px}.list::-webkit-scrollbar-thumb{background:#c9d3de;border-radius:6px}
+.detail{flex:1;min-width:0;border-left:1px solid var(--line);background:var(--panel);overflow-y:auto;padding:16px 20px}
+.detail::-webkit-scrollbar{width:9px}.detail::-webkit-scrollbar-thumb{background:#c9d3de;border-radius:6px}
+.count{font-family:var(--mono);font-size:11px;color:var(--txt-dim);margin:2px 0 10px}
+/* command cards */
+.card{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:11px 14px;margin-bottom:9px;
+  cursor:pointer;transition:.15s;border-left:4px solid var(--line)}
+.card:hover{border-color:#9fb3c8;box-shadow:0 4px 14px rgba(30,50,70,.08)}
+.card.sel{border-color:var(--cyan);box-shadow:0 0 0 1px var(--cyan) inset}
+.card .ct{display:flex;align-items:center;gap:8px}
+.card .nm{font-family:var(--mono);font-weight:500;font-size:14px;color:#1d2733;letter-spacing:.02em}
+.card .badge{font-family:var(--mono);font-size:9.5px;padding:2px 7px;border-radius:6px;color:#fff;letter-spacing:.03em}
+.card .src{font-family:var(--mono);font-size:9.5px;color:var(--txt-dim);margin-left:auto}
+.card .sx{font-family:var(--mono);font-size:11px;color:var(--txt-dim);margin-top:5px;white-space:pre-wrap}
+.card .ds{font-size:12px;color:#54657a;margin-top:4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* detail */
+.det-empty{color:var(--txt-dim);font-family:var(--mono);font-size:12px;padding:40px 10px;text-align:center}
+.det-h{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.det-h .nm{font-family:var(--mono);font-weight:600;font-size:20px;color:#1d2733}
+.det-h .badge{font-family:var(--mono);font-size:10px;padding:3px 9px;border-radius:6px;color:#fff}
+.det-h .src{font-family:var(--mono);font-size:11px;color:var(--txt-dim)}
+.det-actions{display:flex;gap:8px;margin:12px 0}
+.d-block{margin:13px 0}
+.d-block h4{margin:0 0 6px;font-family:var(--disp);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--txt-dim)}
+.codebox{background:#fbfcfe;border:1px solid var(--line);border-radius:8px;padding:10px 12px;
+  font-family:var(--mono);font-size:12px;color:#2b3a48;white-space:pre-wrap;line-height:1.55;position:relative}
+.copybtn{position:absolute;right:8px;top:8px}
+table.params{width:100%;border-collapse:collapse;font-size:12px}
+table.params th,table.params td{border:1px solid var(--line);padding:5px 9px;text-align:left;vertical-align:top}
+table.params th{background:var(--panel2);font-family:var(--mono);font-size:10.5px;color:var(--txt-dim)}
+table.params td:first-child{font-family:var(--mono);color:#1d2733;white-space:nowrap}
+.note{font-size:12px;color:#54657a;line-height:1.6;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+/* modal */
+.overlay{position:fixed;inset:0;background:rgba(20,32,44,.4);display:none;align-items:center;justify-content:center;z-index:40}
+.overlay.show{display:flex}
+.modal{width:min(560px,92vw);background:#fff;border-radius:13px;border:1px solid var(--line);box-shadow:0 20px 60px rgba(20,32,44,.3);
+  max-height:88vh;overflow-y:auto;padding:18px 20px}
+.modal h3{margin:0 0 14px;font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:.08em;color:var(--amber)}
+.frm{display:grid;gap:10px}
+.frm .row{display:grid;gap:5px}
+.frm label{font-size:11px;color:var(--txt-dim);letter-spacing:.03em}
+.frm input,.frm select,.frm textarea{width:100%;background:#fff;border:1px solid #cbd5e0;color:var(--txt);border-radius:7px;
+  padding:6px 9px;font-family:var(--mono);font-size:12.5px;outline:none}
+.frm input:focus,.frm select:focus,.frm textarea:focus{border-color:var(--cyan)}
+.frm textarea{resize:vertical;min-height:56px}
+.frm .grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.modal-foot{display:flex;gap:9px;margin-top:16px;justify-content:flex-end}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(30px);background:#fff;border:1px solid var(--cyan);
+  color:#1d2733;padding:9px 18px;border-radius:9px;font-family:var(--mono);font-size:12px;opacity:0;transition:.25s;z-index:50;box-shadow:0 8px 30px rgba(30,50,70,.25)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:900px){.list{flex:1}.detail{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo">
+      <div class="mark"></div>
+      <div><h1>APDL COMMAND LIBRARY</h1><small>命令检索库 · 支持自定义命令</small></div>
+    </div>
+    <div class="head-right">
+      <span class="status-dot"></span><span class="head-note" id="statNote"></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="toolbar-row">
+      <span class="tb-label">检索</span>
+      <input id="q" type="text" placeholder="输入命令名 / 语法 / 说明关键字，如 PLNSOL、切面、CSV…" autocomplete="off">
+      <button id="addBtn" class="btn primary">＋ 添加自定义命令</button>
+    </div>
+    <div class="toolbar-row">
+      <span class="tb-label">类别</span>
+      <div class="chips" id="catChips"></div>
+    </div>
+    <div class="toolbar-row">
+      <span class="tb-label">来源</span>
+      <div class="chips" id="srcChips"></div>
+    </div>
+  </div>
+
+  <main>
+    <section class="list">
+      <div class="count" id="count"></div>
+      <div id="cards"></div>
+    </section>
+    <aside class="detail" id="detail"></aside>
+  </main>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <h3 id="mTitle">添加自定义命令</h3>
+    <div class="frm">
+      <div class="grid2">
+        <div class="row"><label>命令名（必填，如 PLNSOL）</label><input id="fName" type="text" placeholder="PLNSOL"></div>
+        <div class="row"><label>类别</label><input id="fCat" type="text" list="catList" placeholder="选择或输入"><datalist id="catList"></datalist></div>
+      </div>
+      <div class="row"><label>语法</label><input id="fSyntax" type="text" placeholder="PLNSOL,Item,Comp,KUND,Fact"></div>
+      <div class="row"><label>说明</label><textarea id="fDesc" placeholder="命令用途简述"></textarea></div>
+      <div class="row"><label>示例</label><textarea id="fEx" placeholder="PLNSOL,S,EQV"></textarea></div>
+      <div class="row"><label>备注（可选）</label><textarea id="fNote" placeholder="注意事项、实测结论…"></textarea></div>
+    </div>
+    <div class="modal-foot">
+      <button id="mCancel" class="btn">取消</button>
+      <button id="mSave" class="btn primary">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+
+/* ============ built-in command library (post-processing focused) ============ */
+const CAT_COLOR = {
+  "结果加载":"#d9820f", "选择":"#0d93ad", "路径":"#14925f", "显示":"#7c5cd0",
+  "视图/布局":"#0d93ad", "图例/标题/设备":"#d9820f", "工作平面/切面":"#e2691f",
+  "变量/IO":"#14925f", "通用":"#68798b"
+};
+const BUILTIN = [
+  /* 结果加载 */
+  {name:"FILE", cat:"结果加载", syntax:"FILE,Fname,Ext,Path",
+   desc:"指定结果文件（后处理数据源）。结构用 ,rst，热学用 ,rth。", example:"FILE,SLMML,rst",
+   note:"控制台结果文件类型选项按此命令切换。", params:[
+     {p:"Fname",d:"结果文件基本名（Jobname）"},{p:"Ext",d:"扩展名 rst/rth/rmg…"},{p:"Path",d:"路径（可省）"}]},
+  {name:"SET", cat:"结果加载", syntax:"SET,Lstep,Sbstep,FACT,KIMG,TIME,ANGLE,NSET",
+   desc:"读取指定结果步/子步（后处理第一步）。SET,LAST 读最后一步。", example:"SET,LAST",
+   note:"控制台「结果阶段」映射：最后一步→SET,LAST；第一步→SET,ON；指定步-子步→SET,ON,<step>,<sub>。", params:[
+     {p:"Lstep",d:"载荷步号；LAST/ON/1..n"},{p:"Sbstep",d:"子步号"},{p:"FACT",d:"比例因子"}]},
+  /* 选择 */
+  {name:"NSEL", cat:"选择", syntax:"NSEL,Type,Item,Comp,VMIN,VMAX,VINC,KABS",
+   desc:"选择节点子集（按位置/编号/属性）。", example:"NSEL,S,LOC,Z,0,1", params:[
+     {p:"Type",d:"S/R/A/U/ALL/INVE/NONE"},{p:"Item",d:"LOC/NODE/MAT/…"},{p:"Comp",d:"X/Y/Z 等"},{p:"VMIN,VMAX",d:"范围"}]},
+  {name:"ESEL", cat:"选择", syntax:"ESEL,Type,Item,Comp,VMIN,VMAX,VINC,KABS",
+   desc:"选择单元子集。ESEL,S,LIVE 只留已出生（活）单元；ESEL,INVE 反选得死单元。", example:"ESEL,S,LIVE",
+   note:"生死单元计数/仅活单元用 ESEL,S,LIVE 与 ESEL,INVE + *GET..,COUNT 实现（*GET..,COUNT,DEAD 不合法）。", params:[
+     {p:"Type",d:"S/R/A/U/ALL/INVE/NONE"},{p:"Item",d:"LOC/MAT/TYPE/LIVE…"}]},
+  {name:"NSLE", cat:"选择", syntax:"NSLE,Type,NODE1,NODE2",
+   desc:"选当前单元集的节点。NSLE,R 与 ESEL,S,LIVE 搭配只留已出生节点。", example:"NSLE,R"},
+  {name:"ALLSEL", cat:"选择", syntax:"ALLSEL,Item,Type",
+   desc:"恢复全选（节点/单元/…）。", example:"ALLSEL,ALL"},
+  /* 路径 */
+  {name:"PATH", cat:"路径", syntax:"PATH,NAME,nPts,nSets,nDiv",
+   desc:"定义一条路径（沿路径提取用）。nDiv 为子分段数。", example:"PATH,EXTRP,2,10,100", params:[
+     {p:"NAME",d:"路径名"},{p:"nPts",d:"定义点个数（直线=2）"},{p:"nSets",d:"数据组数（≥10）"},{p:"nDiv",d:"子分段数"}]},
+  {name:"PPATH", cat:"路径", syntax:"PPATH,nPts,NODE,X,Y,Z",
+   desc:"定义路径上的一个点（坐标或节点）。", example:"PPATH,1,,x1,y1,z1", params:[
+     {p:"nPts",d:"点序号（对应 PATH 的点）"},{p:"X,Y,Z",d:"坐标；用 NODE 时省"}]},
+  {name:"PDEF", cat:"路径", syntax:"PDEF,Lab,Item,Comp,Avglab",
+   desc:"把结果映射到路径上，供路径表/曲线/导出使用。", example:"PDEF,S,S,EQV", params:[
+     {p:"Lab",d:"路径标签"},{p:"Item",d:"结果项 S/U/TEMP/TG/TF…"},{p:"Comp",d:"分量"}]},
+  {name:"PAGET", cat:"路径", syntax:"PAGET,Par,lab",
+   desc:"把路径数据存入数组参数（导出 CSV 用）。", example:"PAGET,SP,PATH"},
+  {name:"PRPATH", cat:"路径", syntax:"PRPATH,Lab1,Lab2,…",
+   desc:"列出路径结果表。", example:"PRPATH,S"},
+  {name:"PLPATH", cat:"路径", syntax:"PLPATH,Lab1,Lab2,…",
+   desc:"沿路径画结果曲线（2022 R1 实测：被接受但写出空文件，故控制台自绘曲线）。", example:"PLPATH,S",
+   note:"实测 ANSYS 2022 R1：PLPATH 不产生可用曲线，网页控制台改为页面内自绘 1-D 曲线。"},
+  /* 显示 */
+  {name:"PLNSOL", cat:"显示", syntax:"PLNSOL,Item,Comp,KUND,Fact,FileID",
+   desc:"画节点结果云图。结果项可选：S(应力)、U(位移)、TEMP、TG(温度梯度)、TF(热流)、EPEL/EPTO(应变)。", example:"PLNSOL,S,EQV",
+   note:"结果项覆盖 17 项（结构 8 + 热 9），已全部经真实 .rst/.rth 验证 0 错误；SENE 非有效 PLNSOL 项，勿用。", params:[
+     {p:"Item",d:"S/U/TEMP/TG/TF/EPEL/EPTO"},{p:"Comp",d:"EQV/X/Y/Z/SUM；TEMP 无分量"},{p:"KUND",d:"未变形显示（可省）"}]},
+  {name:"PLESOL", cat:"显示", syntax:"PLESOL,Item,Comp",
+   desc:"画单元结果云图。", example:"PLESOL,S,EQV"},
+  {name:"PLVECT", cat:"显示", syntax:"PLVECT,Item,Lab2,Lab3,LabP,Mode,Loc,Edge",
+   desc:"画矢量图（位移/热流等）。", example:"PLVECT,U"},
+  {name:"PRNSOL", cat:"显示", syntax:"PRNSOL,Item,Comp",
+   desc:"列出节点结果表。S 用 COMP 列全部分量最稳健。", example:"PRNSOL,S,COMP",
+   note:"控制台选集自动分量：S→COMP、U→SUM、TEMP→无分量、TG/TF/EPEL/EPTO→COMP。"},
+  {name:"PRETAB", cat:"显示", syntax:"PRETAB,Lab1,Lab2,…",
+   desc:"列出单元表结果。", example:"PRETAB,S,X"},
+  /* 视图/布局 */
+  {name:"/VIEW", cat:"视图/布局", syntax:"/VIEW,WN,VX,VY,VZ",
+   desc:"设定视图方向向量（默认等轴 1,1,1）。", example:"/VIEW,1,1,1,1"},
+  {name:"/VUP", cat:"视图/布局", syntax:"/VUP,WN,Label",
+   desc:"设定竖直轴（1=Z 2=Y 3=X）。", example:"/VUP,1,Z"},
+  {name:"/FOCUS", cat:"视图/布局", syntax:"/FOCUS,WN,X,Y,Z",
+   desc:"设定焦点。/FOCUS,1,AUTO 锁定质心，保证模型居中。", example:"/FOCUS,1,AUTO"},
+  {name:"/DIST", cat:"视图/布局", syntax:"/DIST,WN,Fact,Label",
+   desc:"缩放（>1 缩小留白）。PF_DIST=1.15 → 四周 15% 边距，不满铺。", example:"/DIST,1,1.15,1"},
+  {name:"/AUTO", cat:"视图/布局", syntax:"/AUTO,WN",
+   desc:"自动缩放模型充满窗口。", example:"/AUTO,1"},
+  {name:"/ANG", cat:"视图/布局", syntax:"/ANG,WN,Theta,Axis,Label",
+   desc:"角度标注/旋转（角度、缩放、窗口）。", example:"/ANG,1,0"},
+  {name:"/EFACET", cat:"视图/布局", syntax:"/EFACET,N",
+   desc:"曲面细分（16 面/边）。", example:"/EFACET,4"},
+  {name:"/GFILE", cat:"视图/布局", syntax:"/GFILE,Resolution",
+   desc:"图形分辨率（PNG 像素）。", example:"/GFILE,1600"},
+  /* 图例/标题/设备 */
+  {name:"/TITLE", cat:"图例/标题/设备", syntax:"/TITLE,Title",
+   desc:"图形标题。", example:"/TITLE,Residual von Mises stress [MPa]"},
+  {name:"/PLOPTS", cat:"图例/标题/设备", syntax:"/PLOPTS,Label,KEY",
+   desc:"图例/极值/窗口选项。INFO,3+WINS,ON 把图例放到模型右侧之外，不遮挡模型。", example:"/PLOPTS,INFO,3",
+   note:"三约束之一：不遮挡（图例右置不压模型）。"},
+  {name:"/TRIAD", cat:"图例/标题/设备", syntax:"/TRIAD,Lab",
+   desc:"坐标三轴显示。", example:"/TRIAD,ON"},
+  {name:"/RGB", cat:"图例/标题/设备", syntax:"/RGB,INDEX,R,G,B,N",
+   desc:"设置索引色（背景/文字）。控制台用 /RGB,INDEX,R,G,B,0 只改背景，不影响云图配色。", example:"/RGB,INDEX,255,255,255,0",
+   note:"/SHOW,PNG,REV 对 PNG 输出被忽略（内置色彩表），故背景色改用 /RGB,INDEX。"},
+  {name:"/SHOW", cat:"图例/标题/设备", syntax:"/SHOW,Fname,Ext,Key",
+   desc:"图形设备。/SHOW,PNG,,0 产出真 PNG（Fname 留空、自动命名 fileNNN.png）。", example:"/SHOW,PNG,,0",
+   note:"实测：给 Fname 自定义文件名会产出 ENI 编码文件而非真 PNG；Fname 无 PDF 关键字（传 PDF 当文件名）。", params:[
+     {p:"Fname",d:"留空（自动命名）"},{p:"Ext",d:"PNG/JPEG/TIFF/PSCR"},{p:"Key",d:"0=单帧"}]},
+  {name:"/GRAPHICS", cat:"图例/标题/设备", syntax:"/GRAPHICS,Power,BASIC",
+   desc:"图形模式（POWER 平滑 / BASIC）。", example:"/GRAPHICS,POWER"},
+  {name:"/TYPE", cat:"图例/标题/设备", syntax:"/TYPE,WN,Type",
+   desc:"显示类型（隐藏线/面/剖面）。", example:"/TYPE,1,4"},
+  {name:"/WINDOW", cat:"图例/标题/设备", syntax:"/WINDOW,WN,Xmin,Xmax,Ymin,Ymax",
+   desc:"图形窗口区域。", example:"/WINDOW,1,ON"},
+  /* 工作平面/切面 */
+  {name:"WPCSYS", cat:"工作平面/切面", syntax:"WPCSYS,WN,KSN",
+   desc:"对齐工作平面。WPCSYS,-1 复位到全局。", example:"WPCSYS,-1"},
+  {name:"WPLANE", cat:"工作平面/切面", syntax:"WPLANE,WN,X0,Y0,Z0,X1,Y1,Z1",
+   desc:"定义工作平面（3 点或原点+法向）。", example:"WPLANE,1,0,0,0,0,0,1",
+   note:"控制台自定义切面：WPCSYS,-1 + WPLANE,1,… + /CPLANE,1 + /TYPE,1,SECT；关 /CPLANE,0。"},
+  {name:"/CPLANE", cat:"工作平面/切面", syntax:"/CPLANE,Key",
+   desc:"启用工作平面剪裁。/CPLANE,1 开，/CPLANE,0 关。", example:"/CPLANE,1",
+   note:"实测 2022 R1：/CPLANE（带斜杠）有效，CPLANE（无斜杠）报 not recognized。"},
+  /* 变量/IO */
+  {name:"*GET", cat:"变量/IO", syntax:"*GET,Par,Entity,Item",
+   desc:"读 ANSYS 数据到参数。", example:"*GET,NLIVE,ELEM,0,COUNT",
+   note:"生死计数用 *GET,..,ELEM,0,COUNT；COUNT,LIVE / COUNT,DEAD 不合法（DEAD 报 Unknown label）。"},
+  {name:"*CFOPEN", cat:"变量/IO", syntax:"*CFOPEN,Fname,Ext",
+   desc:"打开一个文件写命令流数据。", example:"*CFOPEN,out,csv"},
+  {name:"*CFWRITE", cat:"变量/IO", syntax:"*CFWRITE,Par",
+   desc:"把参数写入 *CFOPEN 打开的文件（可导出 CSV）。", example:"*CFWRITE,SP"},
+  {name:"*VWRITE", cat:"变量/IO", syntax:"*VWRITE,Par1,Par2,…",
+   desc:"格式化写入数据（配合 /FORMAT）。", example:"*VWRITE,X,Y,Z"},
+  {name:"/OUTPUT", cat:"变量/IO", syntax:"/OUTPUT,Fname,Ext,Loc",
+   desc:"重定向输出到文件（PRNSOL 表→CSV）。", example:"/OUTPUT,out,csv"},
+  {name:"/COM", cat:"变量/IO", syntax:"/COM,text",
+   desc:"写注释行到输出。", example:"/COM,extract set"},
+  /* 通用 */
+  {name:"/POST1", cat:"通用", syntax:"/POST1",
+   desc:"进入通用后处理器（读结果前必入）。", example:"/POST1"},
+  {name:"FINISH", cat:"通用", syntax:"FINISH",
+   desc:"退出当前处理器。", example:"FINISH"},
+  {name:"/EXIT", cat:"通用", syntax:"/EXIT,Key",
+   desc:"退出 ANSYS。", example:"/EXIT,NOSAVE"},
+  {name:"/CLEAR", cat:"通用", syntax:"/CLEAR,NOSTART",
+   desc:"清空数据库（不读启动文件）。", example:"/CLEAR,NOSTART"},
+  {name:"/FILNAME", cat:"通用", syntax:"/FILNAME,Fname",
+   desc:"设定作业名（影响默认输出文件命名）。", example:"/FILNAME,myjob"}
+];
+
+/* ============ state ============ */
+const LS_KEY = "apdlCmdLib.custom";
+let custom = [];
+try { custom = JSON.parse(localStorage.getItem(LS_KEY)||"[]") || []; } catch(e){ custom=[]; }
+let q="", cat="all", src="all", sel=null;
+const $=s=>document.querySelector(s);
+
+function esc(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+function allItems(){
+  const c = custom.map((it,i)=>({...it, _id:"c"+i, _custom:true}));
+  const b = BUILTIN.map((it,i)=>({...it, _id:"b"+i, _custom:false}));
+  return [...c, ...b];
+}
+function cats(){ const s=new Set(); allItems().forEach(it=>it.cat&&s.add(it.cat)); return [...s]; }
+function catColor(c){ return CAT_COLOR[c] || "#68798b"; }
+
+function matches(it){
+  if(cat!=="all" && it.cat!==cat) return false;
+  if(src==="builtin" && it._custom) return false;
+  if(src==="custom" && !it._custom) return false;
+  if(!q) return true;
+  const hay = (it.name+" "+it.cat+" "+it.syntax+" "+it.desc+" "+(it.example||"")+" "+(it.note||"")).toLowerCase();
+  return q.toLowerCase().split(/\s+/).every(t=>hay.includes(t));
+}
+
+/* ============ render ============ */
+function renderCats(){
+  const box=$("#catChips"); const cs=cats();
+  let h=`<span class="chip ${cat==="all"?"on amber":""}" data-c="all">全部</span>`;
+  cs.forEach(c=>{ h+=`<span class="chip ${cat===c?"on amber":""}" data-c="${esc(c)}">${esc(c)}</span>`; });
+  box.innerHTML=h;
+  $("#catList").innerHTML=cs.map(c=>`<option value="${esc(c)}">`).join("");
+  box.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{cat=ch.dataset.c;sel=null;renderAll();});
+}
+function renderSrc(){
+  const box=$("#srcChips");
+  box.innerHTML=`<span class="chip ${src==="all"?"on":""}" data-s="all">全部</span>
+    <span class="chip ${src==="builtin"?"on":""}" data-s="builtin">内建</span>
+    <span class="chip ${src==="custom"?"on":""}" data-s="custom">自定义</span>`;
+  box.querySelectorAll(".chip").forEach(ch=>ch.onclick=()=>{src=ch.dataset.s;sel=null;renderAll();});
+}
+function renderList(){
+  const items=allItems().filter(matches);
+  $("#count").textContent = `${items.length} 条命令${q?`（含 "${q}"）`:""} · 内建 ${BUILTIN.length} + 自定义 ${custom.length}`;
+  const box=$("#cards");
+  if(!items.length){ box.innerHTML=`<div class="det-empty">无匹配命令</div>`; return; }
+  box.innerHTML=items.map(it=>`
+    <div class="card ${sel===it._id?"sel":""}" data-id="${it._id}">
+      <div class="ct">
+        <span class="nm">${esc(it.name)}</span>
+        <span class="badge" style="background:${catColor(it.cat)}">${esc(it.cat||"未分类")}</span>
+        <span class="src">${it._custom?"自定义":"内建"}</span>
+      </div>
+      <div class="sx">${esc(it.syntax||"")}</div>
+      <div class="ds">${esc(it.desc||"")}</div>
+    </div>`).join("");
+  box.querySelectorAll(".card").forEach(cd=>cd.onclick=()=>{sel=cd.dataset.id;renderList();renderDetail();});
+  renderStat();
+}
+function findItem(id){
+  const it=allItems().find(x=>x._id===id); return it||null;
+}
+function renderDetail(){
+  const d=$("#detail");
+  const it=sel?findItem(sel):null;
+  if(!it){ d.innerHTML=`<div class="det-empty">← 选择一条命令查看详情<br><br>在左侧检索、筛选，或点「添加自定义命令」。</div>`; return; }
+  let params="";
+  if(it.params&&it.params.length){
+    params=`<div class="d-block"><h4>参数</h4><table class="params"><tr><th>参数</th><th>说明</th></tr>`+
+      it.params.map(p=>`<tr><td>${esc(p.p)}</td><td>${esc(p.d)}</td></tr>`).join("")+`</table></div>`;
+  }
+  d.innerHTML=`
+    <div class="det-h">
+      <span class="nm">${esc(it.name)}</span>
+      <span class="badge" style="background:${catColor(it.cat)}">${esc(it.cat||"未分类")}</span>
+      <span class="src">${it._custom?"自定义（localStorage）":"内建命令库"}</span>
+    </div>
+    <div class="det-actions">
+      <button class="btn sm" data-copy="${esc(it.syntax||"")}">复制语法</button>
+      ${it.example?`<button class="btn sm" data-copy="${esc(it.example)}">复制示例</button>`:""}
+      ${it._custom?`<button class="btn sm danger" id="edBtn">编辑</button><button class="btn sm danger" id="delBtn">删除</button>`:""}
+    </div>
+    ${it.syntax?`<div class="d-block"><h4>语法</h4><div class="codebox">${esc(it.syntax)}</div></div>`:""}
+    <div class="d-block"><h4>说明</h4><div class="note">${esc(it.desc||"")}</div></div>
+    ${it.example?`<div class="d-block"><h4>示例</h4><div class="codebox">${esc(it.example)}</div></div>`:""}
+    ${params}
+    ${it.note?`<div class="d-block"><h4>备注 / 实测</h4><div class="note">${esc(it.note)}</div></div>`:""}`;
+  d.querySelectorAll("[data-copy]").forEach(b=>b.onclick=()=>copy(b.dataset.copy));
+  if(it._custom){
+    const ed=$("#edBtn"), del=$("#delBtn");
+    if(ed) ed.onclick=()=>openModal(it);
+    if(del) del.onclick=()=>{ if(confirm(`删除自定义命令「${it.name}」？`)){ custom.splice(Number(it._id.slice(1)),1); saveCustom(); sel=null; renderAll(); } };
+  }
+}
+function renderStat(){
+  const total=allItems().length;
+  $("#statNote").textContent=`${BUILTIN.length} 内建 + ${custom.length} 自定义 = ${total} 命令`;
+}
+function renderAll(){ renderCats(); renderSrc(); renderList(); renderDetail(); }
+
+/* ============ custom persistence ============ */
+function saveCustom(){ localStorage.setItem(LS_KEY, JSON.stringify(custom)); }
+
+/* ============ modal ============ */
+let editingId=null;
+function openModal(it){
+  editingId = it? it._id : null;
+  $("#mTitle").textContent = it? "编辑自定义命令":"添加自定义命令";
+  $("#fName").value = it? it.name:"";
+  $("#fCat").value = it? (it.cat||"") : (cat!=="all"?cat:"");
+  $("#fSyntax").value = it? (it.syntax||""):"";
+  $("#fDesc").value = it? (it.desc||""):"";
+  $("#fEx").value = it? (it.example||""):"";
+  $("#fNote").value = it? (it.note||""):"";
+  $("#overlay").classList.add("show");
+  $("#fName").focus();
+}
+function closeModal(){ $("#overlay").classList.remove("show"); editingId=null; }
+function saveModal(){
+  const name=$("#fName").value.trim(), ccat=$("#fCat").value.trim()||"未分类";
+  if(!name){ toast("请填写命令名"); $("#fName").focus(); return; }
+  const entry={ name, cat:ccat, syntax:$("#fSyntax").value.trim(),
+    desc:$("#fDesc").value.trim(), example:$("#fEx").value.trim(), note:$("#fNote").value.trim() };
+  if(editingId!==null){ custom[Number(editingId.slice(1))]=entry; }
+  else { custom.push(entry); }
+  saveCustom(); closeModal(); sel=null; renderAll();
+  toast(`已保存自定义命令 ${name}`);
+}
+
+/* ============ copy (clipboard with fallback) ============ */
+function copy(text){
+  const done=()=>toast("已复制：\n"+text);
+  try{
+    window.focus();
+    navigator.clipboard.writeText(text).then(done, ()=>fallbackCopy(text,done));
+  }catch(e){ fallbackCopy(text,done); }
+}
+function fallbackCopy(text,done){
+  const ta=document.createElement("textarea");
+  ta.value=text; ta.style.position="fixed"; ta.style.opacity="0"; ta.style.left="-9999px";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); done(); }
+  catch(e){ toast("复制失败，请手动选择复制"); }
+  document.body.removeChild(ta);
+}
+
+/* ============ toast ============ */
+let toastTimer=null;
+function toast(msg){
+  const t=$("#toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove("show"),1800);
+}
+
+/* ============ init ============ */
+$("#q").addEventListener("input",e=>{q=e.target.value.trim();sel=null;renderList();renderDetail();});
+$("#addBtn").onclick=()=>openModal(null);
+$("#mCancel").onclick=closeModal;
+$("#mSave").onclick=saveModal;
+$("#overlay").addEventListener("click",e=>{ if(e.target.id==="overlay") closeModal(); });
+renderAll();
+</script>
+</body>
+</html>
