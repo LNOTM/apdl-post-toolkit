@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>APDL Post Toolkit · 工具包入口</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f5; --panel:#ffffff; --panel2:#f6f8fa; --line:#d9e0e9;
+  --txt:#22313f; --txt-dim:#68798b; --mono:'IBM Plex Mono',ui-monospace,monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif; --disp:'Rajdhani',system-ui,sans-serif;
+  --amber:#d9820f; --amber2:#e2691f; --cyan:#0d93ad; --ok:#14925f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--txt);font-family:var(--sans);font-size:14px}
+body{background:
+  radial-gradient(1200px 700px at 78% -10%,rgba(13,147,173,.07),transparent 60%),
+  radial-gradient(900px 600px at 8% 110%,rgba(217,130,15,.06),transparent 55%),
+  var(--bg);}
+.wrap{max-width:880px;margin:0 auto;padding:40px 22px 60px}
+header{display:flex;align-items:center;gap:16px;margin-bottom:34px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo .mark{width:44px;height:44px;border-radius:10px;position:relative;
+  background:conic-gradient(from 210deg,var(--amber),var(--amber2),#ff6a3d,var(--amber));}
+.logo .mark::after{content:"";position:absolute;inset:7px;border-radius:7px;background:#fff;}
+.logo .mark::before{content:"◆";position:absolute;inset:0;display:grid;place-items:center;color:var(--amber);z-index:2;font-size:15px}
+.logo h1{font-family:var(--disp);font-weight:700;font-size:24px;letter-spacing:.06em;margin:0;color:#1d2733;line-height:1}
+.logo small{font-family:var(--mono);color:var(--txt-dim);font-size:11px;letter-spacing:.12em}
+.sub{color:var(--txt-dim);font-size:13.5px;line-height:1.7;margin:-10px 0 26px;max-width:680px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{display:block;text-decoration:none;color:var(--txt);background:var(--panel);border:1px solid var(--line);
+  border-radius:14px;padding:24px 22px;transition:.18s;box-shadow:0 6px 22px rgba(30,50,70,.07)}
+.card:hover{border-color:var(--cyan);box-shadow:0 14px 40px rgba(30,50,70,.14);transform:translateY(-3px)}
+.card .ic{font-family:var(--disp);font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--txt-dim);margin-bottom:10px}
+.card .ic b{color:var(--amber)}
+.card h2{margin:0 0 8px;font-family:var(--disp);font-weight:600;font-size:20px;color:#1d2733}
+.card p{margin:0 0 16px;color:#54657a;font-size:13px;line-height:1.65}
+.card .go{font-family:var(--mono);font-size:12px;color:var(--cyan)}
+.card.a .ic b{color:var(--amber)}
+.card.b .ic b{color:var(--cyan)}
+.foot{margin-top:34px;font-family:var(--mono);font-size:11px;color:var(--txt-dim)}
+.foot a{color:var(--cyan);text-decoration:none}
+@media (max-width:640px){.cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">
+      <div class="mark"></div>
+      <div><h1>APDL POST TOOLKIT</h1><small>通用 ANSYS Mechanical APDL 后处理工具包</small></div>
+    </div>
+  </header>
+  <div class="sub">
+    从求解结果文件（<code>.rst</code> / <code>.rth</code>）提取数据、保存数据表格、批量输出云图，并可视化调参后导出 APDL 命令。与具体仿真（SLM/LPBF 等）无关，直接复用。
+  </div>
+  <div class="cards">
+    <a class="card a" href="web/apdl_plot_console.html">
+      <div class="ic">Tool 01 · <b>Plot Console</b></div>
+      <h2>云图出图配置台</h2>
+      <p>实时 3D 预览 + 三约束自动校验；调视图/布局/图例/背景/标题/结果分量，一键导出 APDL；支持自定义切面、生死单元、数据点与曲线。</p>
+      <div class="go">打开 apdl_plot_console.html →</div>
+    </a>
+    <a class="card b" href="web/apdl_cmd_library.html">
+      <div class="ic">Tool 02 · <b>Command Library</b></div>
+      <h2>命令检索库</h2>
+      <p>检索/筛选 APDL 命令（后处理为主，内建 47 条），支持自定义增删改（localStorage），点条目看语法/参数/示例，一键复制。</p>
+      <div class="go">打开 apdl_cmd_library.html →</div>
+    </a>
+  </div>
+  <div class="foot">
+    文档：<a href="README.md">README（中文）</a> · <a href="README.en.md">README（English）</a> ·
+    <a href="docs/usage.md">usage（中文）</a> · <a href="docs/usage.en.md">usage（English）</a>
+  </div>
+</div>
+</body>
+</html>
